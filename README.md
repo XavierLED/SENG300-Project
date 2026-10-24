@@ -31,11 +31,7 @@ To copy the report over run the following command `cp -r ./target/surefire-repor
 
 Make sure to run the build instructions before hand.
 
-
-
-
-
-
+To run the jar function: `java -jar <path to jar file>`
 
 # Dataset
 
