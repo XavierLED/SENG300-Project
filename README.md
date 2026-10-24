@@ -18,13 +18,24 @@ Run the following set of commands after cloning the repository:
 
 ## Build
 
-To build the project simply run `mvn clean package` within `./final-project/`
+To build the project simply run `mvn package` within `./final-project/`.
+Make sure to save the project jar file path.
 
 ## Test
 
-To test the the project run `mvn test 
+To test the the project run `mvn test`.
+
+To copy the report over run the following command `cp -r ./target/surefire-reports/* ../docs/test-report/`
 
 ## Run
+
+Make sure to run the build instructions before hand.
+
+
+
+
+
+
 
 # Dataset
 
