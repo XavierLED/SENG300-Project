@@ -2,17 +2,26 @@
 
 # Installation Instructions
 
-You need to have the latest version of [Maven](https://maven.apache.org/) installed.
+Prequisites:
+
+1. You must have [Java 21](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html) installed either from oracle or openJDK. 
+
+2. You need to have the latest version of [Maven](https://maven.apache.org/) installed.
+
+3. That's it!
 
 Run the following set of commands after cloning the repository:
 
+    1. Enter the project directory with `cd ./final-project/`
 
-
-Prequisites:
+    2. Validate the maven project with `mvn validate`. If any issues occur follow the instruction provided in the terminal 
 
 ## Build
 
+To build the project simply run `mvn clean package` within `./final-project/`
+
 ## Test
+
 
 ## Run
 
