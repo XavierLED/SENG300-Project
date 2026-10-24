@@ -22,6 +22,7 @@ To build the project simply run `mvn clean package` within `./final-project/`
 
 ## Test
 
+To test the the project run `mvn test 
 
 ## Run
 
