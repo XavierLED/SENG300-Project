@@ -2,6 +2,12 @@
 
 # Installation Instructions
 
+You need to have the latest version of [Maven](https://maven.apache.org/) installed.
+
+Run the following set of commands after cloning the repository:
+
+
+
 Prequisites:
 
 ## Build
