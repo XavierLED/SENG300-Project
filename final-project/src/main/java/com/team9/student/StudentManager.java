@@ -49,6 +49,9 @@ public class StudentManager {
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
     private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
+        // Trim both name and email
+        name = name.trim();
+        email = email.trim();
         // Validate the name and email provided
         this.validateName(name);
         this.validateEmail(email);
@@ -121,6 +124,8 @@ public class StudentManager {
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
     public void editName(Student student, String name) throws IllegalArgumentException {
+        // Trim the name
+        name = name.trim();
         // Validate the name before editing
         validateName(name);
         // Edit the student name
@@ -134,6 +139,8 @@ public class StudentManager {
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
     public void editEmail(Student student, String email) throws IllegalArgumentException {
+        // Trim the email
+        email = email.trim();
         // Validate the email of the student
         validateEmail(email);
         // Update the student email

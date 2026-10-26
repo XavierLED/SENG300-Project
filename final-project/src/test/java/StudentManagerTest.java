@@ -10,6 +10,6 @@ public class StudentManagerTest {
      */
     @Test
     void testInvalidEmail(){
-        
+        String invalidEmail = "john @ucalgary.ca"
     }
 }
