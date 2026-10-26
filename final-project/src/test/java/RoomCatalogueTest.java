@@ -153,5 +153,28 @@ public class RoomCatalogueTest {
 		assertThrows(UnsupportedOperationException.class, () -> withFeatures.getFeatures().add(RoomFeature.PROJECTOR));
 		assertThrows(UnsupportedOperationException.class, () -> withoutFeatures.getFeatures().add(RoomFeature.PROJECTOR));
 	}
+	
+	//------------------------------uniqueness validation---------------------------------
+	
+	@Test
+	@DisplayName("Uniqueness: Duplicate ID is rejected")
+	void duplicateRejected() {
+		add(1, "Room", 10);
+		assertThrows(IllegalArgumentException.class, () -> add(1, "Room2", 10));
+	}
+	
+	@Test
+	@DisplayName("Uniqueness: Duplicate name is rejected when it differs only by case")
+	void duplicateNameCaseRejected() {
+		add(1, "Room", 10);
+		assertThrows(IllegalArgumentException.class, () -> add(2, "RoOM", 10));
+	}
+	
+	@Test
+	@DisplayName("Uniqueness: Duplicate name is rejected when it differs only by padded whitespace")
+	void duplicateNamePaddingRejected() {
+		add(1, "Room", 10);
+		assertThrows(IllegalArgumentException.class, () -> add(2, "   Room   ", 10));
+	}
 
 }
