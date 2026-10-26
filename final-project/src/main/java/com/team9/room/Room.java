@@ -67,14 +67,16 @@ public final class Room {
 	/**
 	 * Implements hashcode via ID
 	 */
-	@Override public int hashCode() {
+	@Override 
+	public int hashCode() {
 		return id;
 	}
 	
 	/**
 	 * Implements equals via comparision of the IDs
 	 */
-	@Override public boolean equals(Object o) {
+	@Override 
+	public boolean equals(Object o) {
 		return o instanceof Room r && r.id == id;
 	}
 	
@@ -82,7 +84,8 @@ public final class Room {
 	 * Returns a human-readable string representation of the room
 	 * ID: <id> | <name> | Capacity: <capacity> | Features: <features>
 	 */
-	@Override public String toString () {
+	@Override 
+	public String toString () {
 		return String.format("ID: %d | %s | Capacity: %d | Features: %s", id, name, capacity, features);
 	}
 }
