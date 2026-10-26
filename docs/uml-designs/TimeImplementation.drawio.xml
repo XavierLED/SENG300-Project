@@ -1,0 +1,67 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="ylkamQqHE-BM_sqpzaiS">
+    <mxGraphModel dx="2088" dy="1106" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="msoY3zU90kNWdzecERSC-1" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;&amp;lt;&amp;lt;immutable&amp;gt;&amp;gt;&lt;/div&gt;StudentAvailability" vertex="1">
+          <mxGeometry height="230" width="330" x="260" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-2" parent="msoY3zU90kNWdzecERSC-1" style="text;strokeColor=default;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="-StudentAvailability EMPTY&lt;div&gt;-List&amp;lt;TimeInterval&amp;gt; intervals&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="330" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-3" parent="msoY3zU90kNWdzecERSC-1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="-StudentAvailability(List&amp;lt;TimeInterval&amp;gt; intervals&lt;div&gt;+empty() : StudentAvailability&lt;/div&gt;&lt;div&gt;+of(Collection&amp;lt;TimeInterval&amp;gt; input) :&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;StudentAvailability&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+plus(TimeInterval added) :&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;StudentAvailability&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+minus(TimeInterval removed) :&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;StudentAvailability&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+covers(TimeInterval slot) : boolean&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+intervals() : List&amp;lt;TimeInterval&amp;gt;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+intervalsOn(LocalDate date) : List&amp;lt;TimeInterval&amp;gt;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+isEmpty() : boolean&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;-merge(Collection&amp;lt;TimeInterval&amp;gt; input) : List&amp;lt;TimeInterval&amp;gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="330" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-14" edge="1" parent="1" source="msoY3zU90kNWdzecERSC-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endFill=0;" target="msoY3zU90kNWdzecERSC-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-15" edge="1" parent="1" source="msoY3zU90kNWdzecERSC-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endFill=0;" target="msoY3zU90kNWdzecERSC-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-5" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;&amp;lt;&amp;lt;record&amp;gt;&amp;gt;&lt;/div&gt;TimeInterval" vertex="1">
+          <mxGeometry height="210" width="350" x="240" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-6" parent="msoY3zU90kNWdzecERSC-5" style="text;strokeColor=default;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="+LocalDate date&lt;div&gt;+LocalTime start&lt;/div&gt;&lt;div&gt;+LocalTime end&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="350" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-7" parent="msoY3zU90kNWdzecERSC-5" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="+TimeInterval(LocalDate date, LocalTime start, LocalTime end)&lt;div&gt;+durationMinutes() : int&lt;/div&gt;&lt;div&gt;+covers(TimeInterval other) : boolean&lt;/div&gt;&lt;div&gt;+overlaps(TimeInterval other) : boolean&lt;/div&gt;&lt;div&gt;+touches(&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;TimeInterval other) : boolean&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+union(&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;TimeInterval other) :&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;TimeInterval&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;+compareTo(&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;TimeInterval other) : int&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="350" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-8" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/div&gt;OpeningHours" vertex="1">
+          <mxGeometry height="150" width="290" x="80" y="592.5" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-9" parent="msoY3zU90kNWdzecERSC-8" style="text;strokeColor=default;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="+LocalTime OPEN&lt;div&gt;+LocalTime CLOSE&lt;/div&gt;&lt;div&gt;+int STEP_MINUTES&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="290" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-10" parent="msoY3zU90kNWdzecERSC-8" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="-OpeningHours()&lt;div&gt;+isOnBoundary(LocalTime time) : boolean&lt;/div&gt;&lt;div&gt;+isWithin(LocalTime start, LocalTime end) : boolean&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="290" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-11" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/div&gt;Comparable&amp;lt;TimeInterval&amp;gt;" vertex="1">
+          <mxGeometry height="75" width="220" x="530" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-12" parent="msoY3zU90kNWdzecERSC-11" style="text;strokeColor=default;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="10" width="220" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-13" parent="msoY3zU90kNWdzecERSC-11" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;" value="+compareTo(TimeInterval other) : int" vertex="1">
+          <mxGeometry height="35" width="220" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-16" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.471;entryY=1.003;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;endArrow=diamondThin;endFill=1;strokeWidth=2;startSize=4;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414.5" y="300" as="sourcePoint" />
+            <mxPoint x="414.92999999999995" y="240.45000000000005" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-17" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="1" vertex="1">
+          <mxGeometry height="15" width="25" x="390" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="0...*" vertex="1">
+          <mxGeometry height="15" width="25" x="415" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="msoY3zU90kNWdzecERSC-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="validates against" vertex="1">
+          <mxGeometry height="15" width="120" x="210" y="535" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
