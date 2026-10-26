@@ -20,6 +20,10 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | UC-03 | Search Students | FR-01 | P1 | **New** |
 | UC-04 | Edit Student | FR-01 | P1 | ID can no longer be edited; validation errors added |
 | UC-05 | Browse and Filter Rooms | FR-01 | P1 | **New** |
+| UC-06 | Enter or Update Student Availability | FR-02 | P1 | Was empty; written |
+| UC-07 | Draft Event | FR-02 | P1 | Room search and room hold removed (those belong to P2); validation errors added |
+| UC-08 | Edit Draft Event | FR-02 | P1 | Room selection removed; only DRAFT events can be edited |
+| UC-09 | Save and Reload Data | FR-03, NFR-05 | P1 | **New** |
 
 ---
 
@@ -87,3 +91,55 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Main success | 1. System lists every room with its ID, name, capacity and features (WHITEBOARD, PROJECTOR, ACCESSIBLE).<br>2. Organizer optionally enters a minimum capacity and/or required features.<br>3. System shows only rooms whose capacity is at least the minimum **and** that have **every** required feature. |
 | Alternatives / errors | 1a. The catalogue is empty: System says no rooms are loaded and points to the seed-data load (UC-09).<br>2a. Minimum capacity is not a whole number, or is outside 1-100: System shows "Capacity must be a whole number from 1 to 100". The filter is not applied.<br>2b. A feature name is unknown (for example `TV`): System shows "Unknown feature; valid features are WHITEBOARD, PROJECTOR, ACCESSIBLE". The filter is not applied.<br>3a. No room matches: System shows "No rooms match" with the filter used. This is a normal result, not an error. |
 | Postcondition | No data is changed (read only). |
+
+### UC-06 Enter or Update Student Availability
+
+| Enter or Update Student Availability | |
+|---|---|
+| ID / requirement | UC-06 / FR-02 (P1) |
+| Primary Actor | Organizer |
+| Goal | Record when a student is free, so the system can later tell who can attend an event. |
+| Precondition | The student exists. |
+| Trigger | Organizer chooses "Availability" for a student. |
+| Main success | 1. Organizer enters the student's ID.<br>2. System shows the student's current intervals, grouped by date.<br>3. Organizer enters a date, a start time and an end time.<br>4. System checks that:<br>- both times are on a 30-minute boundary (`:00` or `:30`);<br>- the start is before the end;<br>- the interval is inside opening hours (start at 08:00 or later, end at 22:00 or earlier) and on that one date.<br>5. System adds the interval and merges it with any interval on the same date that overlaps or touches it. For example, 09:00-10:00 plus 10:00-11:00 becomes 09:00-11:00, and 09:00-11:00 plus 10:00-12:00 becomes 09:00-12:00 [Brief §2].<br>6. System shows the updated intervals for that date. |
+| Alternatives / errors | 1a. No student has that ID: System shows "No student with ID &lt;ID&gt;". Nothing changes.<br>3a. Date or time cannot be read (for example `2026-13-40` or `9am`): System shows the expected format. Nothing changes.<br>4a. A time is not on a 30-minute boundary (for example 09:15): rejected. Nothing changes.<br>4b. The end is not after the start (10:00-10:00 or 11:00-10:00): rejected. Nothing changes.<br>4c. The interval is outside 08:00-22:00 (for example 07:30-09:00 or 21:00-22:30): rejected. Nothing changes.<br>5a. The new interval lies completely inside an existing one: the stored intervals stay the same, and System says the time is already covered.<br>**Update variant (Assumption A-03):**<br>U1. Organizer removes an existing interval. Changing an interval is done as remove-then-add.<br>U2. Before removing, System checks whether the student has ACCEPTED attendance at a SCHEDULED event that the remaining intervals would no longer fully cover. If so, System rejects the change and lists those events. The Organizer must first change that response or cancel that event [Brief §3]. Nothing changes. This check matters once responses exist (P2), but it is designed in from P1. |
+| Postcondition | Success: the student's intervals are stored with no overlapping or touching intervals left on the same date, and they are used for eligibility in UC-10. Missing availability means "not available" [Brief §2]. Failure: the intervals are unchanged. |
+
+### UC-07 Draft Event
+
+| Draft Event | |
+|---|---|
+| ID / requirement | UC-07 / FR-02 (P1) |
+| Primary Actor | Organizer |
+| Goal | Record a new event and its planning constraints, without choosing a room or time yet. |
+| Precondition | At least two students exist. |
+| Trigger | Organizer chooses "Create draft event". |
+| Main success | 1. Organizer enters:<br>- a title;<br>- the invitees (student IDs);<br>- the first and last date of the date window;<br>- the duration in minutes;<br>- the required room features (may be none);<br>- the minimum attendance.<br>2. System checks [Brief §2]:<br>- title is 1-100 characters after trimming;<br>- there are 2-20 invitees, all existing students, with no student listed twice;<br>- the date window is 1-7 consecutive days and the last date is not before the first;<br>- duration is 30-180 minutes and a multiple of 30;<br>- each feature is WHITEBOARD, PROJECTOR or ACCESSIBLE;<br>- minimum attendance is a whole number from 2 up to the number of invitees.<br>3. System creates the event with a new ID that never changes, status **DRAFT**, no room and no time, and a **PENDING** response for every invitee.<br>4. System shows a summary of the draft. |
+| Alternatives / errors | In every case below, System names the field and the rule that failed, no event is created, and the Organizer may correct the input.<br>2a. Title is empty or longer than 100 characters.<br>2b. Fewer than 2 or more than 20 invitees.<br>2c. An invitee ID does not belong to any student: the unknown ID is shown.<br>2d. The same student is listed twice (Assumption A-04: reject rather than silently remove the repeat).<br>2e. The last date is before the first date, or the window is longer than 7 days.<br>2f. Duration is outside 30-180 or not a multiple of 30 (for example 45 or 200).<br>2g. Unknown room feature.<br>2h. Minimum attendance is below 2 or above the number of invitees (for example 6 with 5 invitees). |
+| Postcondition | Success: one new DRAFT event exists. **No room or time is chosen and nothing is reserved.** Suggestions come from UC-10 (P2), and the room is reserved only when the event is confirmed in UC-11 [Brief §3: "Selecting a suggestion does not reserve it"]. Failure: no event is created. |
+
+### UC-08 Edit Draft Event
+
+| Edit Draft Event | |
+|---|---|
+| ID / requirement | UC-08 / FR-02 (P1) |
+| Primary Actor | Organizer |
+| Goal | Change the planning constraints of an event that is still a draft. |
+| Precondition | The event exists and its status is DRAFT. |
+| Trigger | Organizer chooses "Edit event". |
+| Main success | 1. Organizer enters the event ID.<br>2. System shows the current draft.<br>3. Organizer changes any of: title, invitees (add or remove), date window, duration, required features, minimum attendance.<br>4. System checks the **whole** edited draft with the rules in UC-07 step 2.<br>5. System stores the changes and keeps the same ID. A newly added invitee starts as PENDING. A removed invitee's response is dropped (Assumption A-05).<br>6. System shows the updated draft. |
+| Alternatives / errors | 1a. No event has that ID: System shows "No event with ID &lt;ID&gt;". Nothing changes.<br>1b. The event is SCHEDULED: System shows "A scheduled event's planning details cannot be edited" [Brief §2: fixed in P2; P3 adds controlled rescheduling]. Nothing changes.<br>1c. The event is CANCELLED: System shows "A cancelled event cannot be edited". Nothing changes.<br>4a. Any rule fails, for example removing invitees so that fewer remain than the minimum attendance: System names the rule. **The whole edit is rejected and nothing changes** (no partial save). |
+| Postcondition | Success: the draft has the new constraints, the same ID, status DRAFT, and still no room. Failure: the draft is unchanged. |
+
+### UC-09 Save and Reload Data
+
+| Save and Reload Data | |
+|---|---|
+| ID / requirement | UC-09 / FR-03, NFR-05 (P1) |
+| Primary Actor | Organizer |
+| Goal | Keep students, rooms, availability and events between runs of the application. |
+| Precondition | None. |
+| Trigger | (a) The Organizer starts the application (load).<br>(b) The Organizer chooses "Save" (save). Whether the system also saves automatically after each change is decided in ADR-002. |
+| Main success | **Load**<br>1. System reads the UTF-8 JSON data file from the location documented in the README.<br>2. System checks that the file is valid JSON with the expected structure and valid values.<br>3. System loads students, rooms, availability and events, keeping every ID exactly as stored.<br>4. IDs created after loading never reuse a stored ID.<br>**Save**<br>5. System writes all data. The previous valid file is kept until the new file has been written completely.<br>6. System confirms "Saved". |
+| Alternatives / errors | 1a. No data file exists: System starts empty and offers to load the documented seed data: at least 12 students, 6 rooms, 7 days of availability and 3 events [Brief §2]. If the Organizer declines, the application starts empty.<br>1b. The Organizer asks for seed data when the application is not empty: rejected with "Seed data can only be loaded into an empty application". Seed loading cannot be undone [Brief §4].<br>2a. The file is corrupt. Examples: not valid JSON, missing fields, a capacity of 0, a repeated ID or email, or an event that refers to a student who does not exist. System shows a clear error naming the file and the problem, and **does not overwrite the file** [Brief §2]. System then exits so the file can be fixed or restored (Assumption A-06).<br>5a. Saving fails (for example no permission or the disk is full): System shows an error. **The previous valid file is left unchanged**, and the data in memory is kept so the Organizer can try again [NFR-05]. |
+| Postcondition | Success: after a save and a normal restart, the same data appears with the same IDs [NFR-05]. Failure: the last valid file is still intact. |
