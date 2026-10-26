@@ -113,4 +113,45 @@ public class RoomCatalogueTest {
 	void capacityHundredOneAccepted() {
 		assertThrows(IllegalArgumentException.class, () -> add(1, "Room", 101));
 	}
+	
+	//------------------------------features validation---------------------------------
+	
+	@Test
+	@DisplayName("Features: null set is rejected")
+	void featuresNullRejected() {
+		assertThrows(IllegalArgumentException.class, () -> catalogue.addRoom(1, "Room", 10, null));
+	}
+	
+	@Test
+	@DisplayName("Features: empty set is valid (a room with no features)")
+	void featuresEmptyAccepted() {
+		Room room = add(1, "Room", 10);
+		assertTrue(room.getFeatures().isEmpty());
+	}
+	
+	@Test
+	@DisplayName("Features: all three features can be held")
+	void featuresAllThreeAccepted() {
+		Room room = catalogue.addRoom(1, "Room", 10, EnumSet.allOf(RoomFeature.class));
+		assertEquals(3, room.getFeatures().size());
+	}
+	
+	@Test
+	@DisplayName("Features: changing the features set afterwards does not change the room")
+	void featuresDefensiveCopy() {
+		Set<RoomFeature> mutable = EnumSet.of(RoomFeature.WHITEBOARD);
+		Room room = catalogue.addRoom(1, "Room", 10, mutable);
+		mutable.add(RoomFeature.PROJECTOR);
+		assertEquals(Set.of(RoomFeature.WHITEBOARD), room.getFeatures());
+	}
+	
+	@Test
+	@DisplayName("Features: the set returned by a room cannot be modified")
+	void featuresReturnedSetUnmodifiable() {
+		Room withFeatures = catalogue.addRoom(1, "Room", 10, EnumSet.of(RoomFeature.WHITEBOARD));
+		Room withoutFeatures = add(2, "Room2", 10);
+		assertThrows(UnsupportedOperationException.class, () -> withFeatures.getFeatures().add(RoomFeature.PROJECTOR));
+		assertThrows(UnsupportedOperationException.class, () -> withoutFeatures.getFeatures().add(RoomFeature.PROJECTOR));
+	}
+
 }
