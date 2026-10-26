@@ -37,7 +37,7 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Precondition | The application is running and its data has loaded (UC-09). |
 | Trigger | Organizer chooses "Create student". |
 | Main success | 1. Organizer enters the student's name and email.<br>2. System trims both values.<br>3. System checks the name is 1-100 characters.<br>4. System checks the email has exactly one `@`, non-empty text on both sides of it, and no whitespace.<br>5. System checks that no other student has the same email, comparing in lowercase.<br>6. System generates a new unique ID, adds the student, and shows the ID, name and email. |
-| Alternatives / errors | 3a. Name is empty or longer than 100 characters after trimming: System shows "Name must be 1-100 characters". Nothing changes.<br>4a. Email breaks a format rule (for example `ana.uni.ca`, `ana@@uni.ca`, `@uni.ca`, `ana @uni.ca`): System shows which rule failed. Nothing changes.<br>5a. Email is already used, including with different letter case (`Ana@Uni.ca` vs `ana@uni.ca`): System shows "Email already used by student <ID>". Nothing changes.<br>In every error case the Organizer may correct the input and try again. |
+| Alternatives / errors | 3a. Name is empty or longer than 100 characters after trimming: System shows "Name must be 1-100 characters". Nothing changes.<br>4a. Email breaks a format rule (for example `ana.uni.ca`, `ana@@uni.ca`, `@uni.ca`, `ana @uni.ca`): System shows which rule failed. Nothing changes.<br>5a. Email is already used, including with different letter case (`Ana@Uni.ca` vs `ana@uni.ca`): System shows "Email already used by student &lt;ID&gt;". Nothing changes.<br>In every error case the Organizer may correct the input and try again. |
 | Postcondition | Success: exactly one new student exists, with a new ID that never changes. Failure: the student list is unchanged. |
 
 ### UC-02 View Student
@@ -50,7 +50,7 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Precondition | Data has loaded (UC-09). |
 | Trigger | Organizer chooses "View student". |
 | Main success | 1. Organizer enters a student ID, or picks a student from a search result (UC-03).<br>2. System finds the student.<br>3. System shows the student's ID, name, email and availability intervals (UC-06). |
-| Alternatives / errors | 1a. Input is not a valid ID (for example letters): System shows "Invalid student ID". Nothing changes.<br>2a. No student has that ID: System shows "No student with ID <ID>". |
+| Alternatives / errors | 1a. Input is not a valid ID (for example letters): System shows "Invalid student ID". Nothing changes.<br>2a. No student has that ID: System shows "No student with ID &lt;ID&gt;". |
 | Postcondition | No data is changed (read only). |
 
 ### UC-03 Search Students (new)
@@ -63,7 +63,7 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Precondition | Data has loaded (UC-09). |
 | Trigger | Organizer chooses "Search students". |
 | Main success | 1. Organizer chooses to search by name or by email and enters search text.<br>2. System trims the text and finds every student whose name (or email) contains it, ignoring letter case (Assumption A-01).<br>3. System lists the matching students (ID, name, email) in ID order. |
-| Alternatives / errors | 1a. Search text is empty after trimming: System shows "Enter at least one character" (Assumption A-02).<br>2a. No student matches: System shows "No students match '<text>'". This is a normal result, not an error. |
+| Alternatives / errors | 1a. Search text is empty after trimming: System shows "Enter at least one character" (Assumption A-02).<br>2a. No student matches: System shows "No students match '&lt;text&gt;'". This is a normal result, not an error. |
 | Postcondition | No data is changed (read only). |
 
 ### UC-04 Edit Student
@@ -76,7 +76,7 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Precondition | The student exists. |
 | Trigger | Organizer chooses "Edit student". |
 | Main success | 1. Organizer enters the student's ID.<br>2. System finds the student and shows the current name and email.<br>3. Organizer enters a new name, a new email, or both.<br>4. System validates the new values with the same rules as UC-01 steps 2-5. The duplicate-email check ignores this student's own record.<br>5. System replaces the old values, keeps the same ID, and shows the updated student. |
-| Alternatives / errors | 2a. No student has that ID: System shows "No student with ID <ID>". Nothing changes.<br>4a. New name is invalid (see UC-01 3a): error shown. Nothing changes.<br>4b. New email is invalid (see UC-01 4a): error shown. Nothing changes.<br>4c. New email belongs to another student: System shows "Email already used by student <ID>". Nothing changes.<br>4d. New email is the student's own email in different letter case: accepted, because it is not a duplicate of someone else. |
+| Alternatives / errors | 2a. No student has that ID: System shows "No student with ID &lt;ID&gt;". Nothing changes.<br>4a. New name is invalid (see UC-01 3a): error shown. Nothing changes.<br>4b. New email is invalid (see UC-01 4a): error shown. Nothing changes.<br>4c. New email belongs to another student: System shows "Email already used by student &lt;ID&gt;". Nothing changes.<br>4d. New email is the student's own email in different letter case: accepted, because it is not a duplicate of someone else. |
 | Postcondition | Success: name and/or email are updated, the ID is unchanged, and every event that invites this student still refers to them. Failure: the student is unchanged. |
 
 ### UC-05 Browse and Filter Rooms (new)
