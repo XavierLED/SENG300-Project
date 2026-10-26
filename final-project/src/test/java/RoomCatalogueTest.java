@@ -214,6 +214,14 @@ public class RoomCatalogueTest {
 	}
 	
 	@Test
+	@DisplayName("getByName: unknown name and null both return empty")
+	void getRoomByNameNull() {
+		add(1, "Room", 10);
+		assertTrue(catalogue.getByName("Nope").isEmpty());
+		assertTrue(catalogue.getByName(null).isEmpty());
+	}
+	
+	@Test
 	@DisplayName("getAll: empty catalogue returns an empty list")
 	void getAllEmpty() {
 		assertTrue(catalogue.getAll().isEmpty());
@@ -230,11 +238,103 @@ public class RoomCatalogueTest {
 	}
 	
 	@Test
-	@DisplayName("getAll: returned list cannot be used to modift the catalogue")
+	@DisplayName("getAll: returned list cannot be used to modify the catalogue")
 	void getAllUnmodifiable() {
 		Room room = add(1, "Room", 10);
 		List<Room> all = catalogue.getAll();
 		assertThrows(UnsupportedOperationException.class, () -> all.add(room));
 		assertThrows(UnsupportedOperationException.class, all::clear);
 	}
+	
+	//------------------------------Filtering---------------------------------
+	
+	//Builds a small catalogue used by the filter test cases
+	private void addFilterRooms() {
+		catalogue.addRoom(1, "Tiny", 2, Set.of());
+		catalogue.addRoom(2, "Small Board", 5, EnumSet.of(RoomFeature.WHITEBOARD));
+		catalogue.addRoom(3, "Medium Full", 6, EnumSet.allOf(RoomFeature.class));
+		catalogue.addRoom(4, "Large Projector", 50, EnumSet.of(RoomFeature.PROJECTOR));
+	}
+	
+	private List<Integer> filterIds(int minCapacity, Set<RoomFeature> required) {
+		return catalogue.filter(minCapacity, required).stream().map(Room::getID).toList();
+	}
+	
+	@Test
+	@DisplayName("Filter: capacity equal to the min is included")
+	void filterCapacityIncluded() {
+		addFilterRooms();
+		assertEquals(List.of(3,4), filterIds(6, Set.of()));
+	}
+	
+	@Test
+	@DisplayName("Filter: capacity one below the min is excluded")
+	void filterCapacityJustBelowExcluded() {
+		addFilterRooms();
+		assertEquals(List.of(4), filterIds(7, Set.of()));
+	}
+	
+	@Test
+	@DisplayName("Filter: no requirements and min of 1 returns every room")
+	void filterNoRequirements() {
+		addFilterRooms();
+		assertEquals(List.of(1,2,3,4), filterIds(1, Set.of()));
+	}
+	
+	@Test
+	@DisplayName("Filter: a single required feature")
+	void filterSingleFeature() {
+		addFilterRooms();
+		assertEquals(List.of(2,3), filterIds(1, EnumSet.of(RoomFeature.WHITEBOARD)));
+	}
+	
+	@Test
+	@DisplayName("Filter: multiple required features")
+	void filterMultipleFeatures() {
+		addFilterRooms();
+		assertEquals(List.of(3), filterIds(1, EnumSet.of(RoomFeature.WHITEBOARD, RoomFeature.PROJECTOR)));
+	}
+	
+	@Test
+	@DisplayName("Filter: capacity and features combine")
+	void filterCapAndFeatures() {
+		addFilterRooms();
+		assertEquals(List.of(3), filterIds(6, EnumSet.of(RoomFeature.WHITEBOARD)));
+		//Small Board has the whiteboard but only 5 seats so only Medium Full works
+	}
+	
+	@Test
+	@DisplayName("Filter: no match returns an empty list, not null or exception")
+	void filterNoMatchReturnsEmpty() {
+		addFilterRooms();
+		assertTrue(catalogue.filter(100, Set.of()).isEmpty());
+		//Only Medium Full is accessible, so asking for 7+ seats leaves nothing else
+		assertTrue(catalogue.filter(7, EnumSet.of(RoomFeature.ACCESSIBLE)).isEmpty());
+	}
+	
+	@Test
+	@DisplayName("Filter: null required features is rejected")
+	void filterNullFeaturesRejected() {
+		assertThrows(IllegalArgumentException.class, () -> catalogue.filter(1, null));
+	}
+	
+	@Test
+	@DisplayName("Filter: results are ordered by ID and repeated calls give the same order")
+	void filterOrderIsConsistent() {
+		addFilterRooms();
+		List<Integer> first = filterIds(1, Set.of());
+		List<Integer> second = filterIds(1, Set.of());
+		assertEquals(first, second);
+		assertEquals(first.stream().sorted().toList(), first);
+	}
+	
+	@Test
+	@DisplayName("Filter: Does not change the catalogue")
+	void filterDoesNotMutate() {
+		addFilterRooms();
+		catalogue.filter(50, EnumSet.of(RoomFeature.PROJECTOR));
+		assertEquals(4, catalogue.getAll().size());
+		assertFalse(catalogue.getAll().isEmpty());
+	}
+
 }
