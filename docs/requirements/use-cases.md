@@ -24,6 +24,13 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | UC-07 | Draft Event | FR-02 | P1 | Room search and room hold removed (those belong to P2); validation errors added |
 | UC-08 | Edit Draft Event | FR-02 | P1 | Room selection removed; only DRAFT events can be edited |
 | UC-09 | Save and Reload Data | FR-03, NFR-05 | P1 | **New** |
+| UC-10 | Get Scheduling Suggestions | FR-04 | P2 | **New** (Confirm Event needs it) |
+| UC-11 | Confirm Event | FR-05 | P2 | Was empty; written |
+| UC-12 | Cancel Event | FR-05 | P2 | Was empty; written |
+| UC-13 | Record Invitee Response | FR-06 | P2 | Was mostly empty; written |
+
+UC-01 to UC-09 cover the P1 slice (FR-01 to FR-03). UC-10 to UC-13 are written now so that P1's design can plan for them.
+Use cases for FR-07 (list and export), FR-08 (undo/redo) and the P3 change requests (FR-09, FR-10) will be added in later iterations.
 
 ---
 
@@ -143,3 +150,59 @@ Anything the brief does not say is marked **Assumption A-xx** and listed at the 
 | Main success | **Load**<br>1. System reads the UTF-8 JSON data file from the location documented in the README.<br>2. System checks that the file is valid JSON with the expected structure and valid values.<br>3. System loads students, rooms, availability and events, keeping every ID exactly as stored.<br>4. IDs created after loading never reuse a stored ID.<br>**Save**<br>5. System writes all data. The previous valid file is kept until the new file has been written completely.<br>6. System confirms "Saved". |
 | Alternatives / errors | 1a. No data file exists: System starts empty and offers to load the documented seed data: at least 12 students, 6 rooms, 7 days of availability and 3 events [Brief §2]. If the Organizer declines, the application starts empty.<br>1b. The Organizer asks for seed data when the application is not empty: rejected with "Seed data can only be loaded into an empty application". Seed loading cannot be undone [Brief §4].<br>2a. The file is corrupt. Examples: not valid JSON, missing fields, a capacity of 0, a repeated ID or email, or an event that refers to a student who does not exist. System shows a clear error naming the file and the problem, and **does not overwrite the file** [Brief §2]. System then exits so the file can be fixed or restored (Assumption A-06).<br>5a. Saving fails (for example no permission or the disk is full): System shows an error. **The previous valid file is left unchanged**, and the data in memory is kept so the Organizer can try again [NFR-05]. |
 | Postcondition | Success: after a save and a normal restart, the same data appears with the same IDs [NFR-05]. Failure: the last valid file is still intact. |
+
+---
+
+## P2 use cases (planned, not in the P1 slice)
+
+### UC-10 Get Scheduling Suggestions (new)
+
+| Get Scheduling Suggestions | |
+|---|---|
+| ID / requirement | UC-10 / FR-04 (P2) |
+| Primary Actor | Organizer |
+| Goal | See the best five room-and-time options for a draft, each with an explanation of who can attend and why the room qualifies. |
+| Precondition | The event exists and is DRAFT. |
+| Trigger | Organizer chooses "Suggest times" for the event. |
+| Main success | All rules below are from [Brief §3].<br>1. Organizer enters the event ID.<br>2. System builds every candidate: each room combined with each start time on a 30-minute boundary inside the date window, where the event (start + duration) fits inside 08:00-22:00.<br>3. System drops a candidate if:<br>- the room's capacity is smaller than the number of invitees;<br>- the room is missing a required feature; or<br>- the room has a SCHEDULED event that overlaps the interval.<br>Intervals are half-open, so 13:00-14:00 and 14:00-15:00 do not overlap.<br>4. For each remaining candidate, System counts an invitee as **eligible** when one of their availability intervals covers the whole interval **and** they have no ACCEPTED response at another SCHEDULED event that overlaps it.<br>5. System drops candidates whose eligible count is below the minimum attendance.<br>6. System ranks what is left by:<br>- eligible count, highest first;<br>- then date and time, earliest first;<br>- then unused seats (capacity minus invitees), fewest first;<br>- then room ID, lowest first.<br>7. System shows the first five (or all, if fewer). Each shows the room, date, start-end, eligible count, eligible names, and ineligible names each with a reason. Example: "Five of six invitees are available, all room requirements are met. Sam: no availability covering 13:00-15:00". |
+| Alternatives / errors | 1a. No event has that ID, or the event is not DRAFT: rejected. Nothing changes.<br>5a. No candidate is left: System says clearly that there is no suggestion and shows two counts: candidates rejected for room constraints, and candidates rejected for too few eligible invitees. Room failures are counted first, so no candidate is counted twice. |
+| Postcondition | No data is changed. A suggestion is **not** a reservation. Asking again with the same data returns the same list in the same order. |
+
+### UC-11 Confirm Event
+
+| Confirm Event | |
+|---|---|
+| ID / requirement | UC-11 / FR-05 (P2) |
+| Primary Actor | Organizer |
+| Goal | Turn a draft into a scheduled event by choosing one suggestion, which reserves its room. |
+| Precondition | The event is DRAFT, and the Organizer has a suggestion list from UC-10. |
+| Trigger | Organizer picks one suggestion and chooses "Confirm". |
+| Main success | 1. Organizer selects one suggestion.<br>2. System **rechecks it against the current data** [Brief §3]:<br>- the event is still DRAFT;<br>- the room still meets capacity and features;<br>- no SCHEDULED event now overlaps that room and time;<br>- the eligible count, recalculated now, still meets the minimum attendance.<br>3. System sets the event to **SCHEDULED** with that room, date, start and end. This reserves the room for that interval.<br>4. Invitee responses are left as they are. Eligible invitees are **not** automatically accepted [Brief §3].<br>5. System shows the scheduled event. |
+| Alternatives / errors | 1a. The selection is invalid (for example option 7 when 5 were shown, or a suggestion made for another event): rejected. Nothing changes.<br>2a. The suggestion is stale: another event has taken the room, or the eligible count has dropped below the minimum since the list was made. System rejects it and gives the reason. The event stays DRAFT and **nothing changes** (no partial changes) [FR-05].<br>2b. The event is CANCELLED: rejected, because cancelled events can never be scheduled [Brief §3]. |
+| Postcondition | Success: the event is SCHEDULED with one room and a start/end time, and that room/time is no longer offered to other events. Failure: the event and all reservations are unchanged. |
+
+### UC-12 Cancel Event
+
+| Cancel Event | |
+|---|---|
+| ID / requirement | UC-12 / FR-05 (P2) |
+| Primary Actor | Organizer |
+| Goal | Call off an event, freeing its room and its invitees' time while keeping its history. |
+| Precondition | The event exists and is SCHEDULED, or DRAFT (Assumption A-07). |
+| Trigger | Organizer chooses "Cancel event". |
+| Main success | 1. Organizer enters the event ID.<br>2. System shows the event summary and asks "Cancel this event? (yes/no)" [Brief §3: cancelling requires confirmation].<br>3. Organizer answers yes.<br>4. System sets the status to **CANCELLED**. This frees the room reservation and the invitees' ACCEPTED commitments. The event record and every response are **kept** [Brief §2].<br>5. System shows the cancelled event. |
+| Alternatives / errors | 1a. No event has that ID: System shows "No event with ID &lt;ID&gt;". Nothing changes.<br>1b. The event is already CANCELLED: System shows "Event is already cancelled". Nothing changes.<br>3a. Organizer answers no: **nothing changes** [Brief §3]. |
+| Postcondition | Success: the event is CANCELLED, its room/time can be used by other events, and its responses no longer block invitees' time. It can never be scheduled again. Failure: nothing changes. |
+
+### UC-13 Record Invitee Response
+
+| Record Invitee Response | |
+|---|---|
+| ID / requirement | UC-13 / FR-06 (P2) |
+| Primary Actor | Organizer |
+| Goal | Record whether an invitee will attend (ACCEPTED), will not attend (DECLINED), or has not answered (PENDING). |
+| Precondition | The event is SCHEDULED (Assumption A-08) and the student is one of its invitees. |
+| Trigger | Organizer chooses "Record response". |
+| Main success | 1. Organizer enters the event ID and the student ID.<br>2. System shows the student's current response.<br>3. Organizer enters ACCEPTED, DECLINED or PENDING.<br>4. For ACCEPTED, System checks that [Brief §3]:<br>- the student's availability covers the whole event; and<br>- the student has no ACCEPTED response at another SCHEDULED event that overlaps it.<br>5. System stores the response. Changing to DECLINED or PENDING releases any earlier acceptance, which frees the student's time.<br>6. System shows the event's responses and, **separately**, its eligible count [FR-06]. Example: "Responses: 3 ACCEPTED, 1 DECLINED, 2 PENDING. Eligible: 5 of 6". |
+| Alternatives / errors | 1a. No event has that ID: rejected. Nothing changes.<br>1b. The event is CANCELLED or DRAFT: rejected with the reason. Nothing changes.<br>1c. The student is not invited to this event: System shows "Student &lt;ID&gt; is not invited to this event". Nothing changes.<br>3a. The value is not ACCEPTED, DECLINED or PENDING (for example "maybe"): System lists the valid values. Nothing changes.<br>4a. The student's availability does not cover the whole event: ACCEPTED is rejected with the uncovered time shown. Nothing changes.<br>4b. The student has already accepted an overlapping SCHEDULED event: ACCEPTED is rejected and that event is named. Nothing changes. |
+| Postcondition | Success: the response is stored, and an ACCEPTED response blocks the student's time for overlapping events. Failure: all responses are unchanged. |
