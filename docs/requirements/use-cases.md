@@ -206,3 +206,46 @@ Use cases for FR-07 (list and export), FR-08 (undo/redo) and the P3 change reque
 | Main success | 1. Organizer enters the event ID and the student ID.<br>2. System shows the student's current response.<br>3. Organizer enters ACCEPTED, DECLINED or PENDING.<br>4. For ACCEPTED, System checks that [Brief §3]:<br>- the student's availability covers the whole event; and<br>- the student has no ACCEPTED response at another SCHEDULED event that overlaps it.<br>5. System stores the response. Changing to DECLINED or PENDING releases any earlier acceptance, which frees the student's time.<br>6. System shows the event's responses and, **separately**, its eligible count [FR-06]. Example: "Responses: 3 ACCEPTED, 1 DECLINED, 2 PENDING. Eligible: 5 of 6". |
 | Alternatives / errors | 1a. No event has that ID: rejected. Nothing changes.<br>1b. The event is CANCELLED or DRAFT: rejected with the reason. Nothing changes.<br>1c. The student is not invited to this event: System shows "Student &lt;ID&gt; is not invited to this event". Nothing changes.<br>3a. The value is not ACCEPTED, DECLINED or PENDING (for example "maybe"): System lists the valid values. Nothing changes.<br>4a. The student's availability does not cover the whole event: ACCEPTED is rejected with the uncovered time shown. Nothing changes.<br>4b. The student has already accepted an overlapping SCHEDULED event: ACCEPTED is rejected and that event is named. Nothing changes. |
 | Postcondition | Success: the response is stored, and an ACCEPTED response blocks the student's time for overlapping events. Failure: all responses are unchanged. |
+
+---
+
+## Assumptions
+
+These are **our** working decisions where the brief is silent. They are **not** client answers. Each one is linked to an open question for the TA. If the TA answers differently, we update the use case and its acceptance criteria.
+
+| ID | Assumption | Used in | Question |
+|---|---|---|---|
+| A-01 | Search ignores letter case and matches the text anywhere in the name or email. | UC-03 | Q-01 |
+| A-02 | An empty search is rejected instead of listing every student. | UC-03 | Q-01 |
+| A-03 | "Update availability" means removing an interval; changing an interval is remove-then-add. | UC-06 | Q-02 |
+| A-04 | A student listed twice as an invitee is rejected, not silently removed. | UC-07 | Q-03 |
+| A-05 | Removing an invitee from a draft drops their response. | UC-08 | none |
+| A-06 | If the data file is corrupt, the app shows the error and exits without touching the file. | UC-09 | Q-04 |
+| A-07 | A DRAFT event can also be cancelled, not only a SCHEDULED one. | UC-12 | Q-05 |
+| A-08 | Responses are recorded only for SCHEDULED events, because ACCEPTED needs a fixed time to check. | UC-13 | Q-06 |
+
+## Open questions for the client (TA)
+
+Status: **not yet asked**. Record the answer and date here when we get one.
+
+| ID | Question | Answer |
+|---|---|---|
+| Q-01 | Should student search ignore letter case and match part of a word? What should an empty search do? | Not yet asked |
+| Q-02 | How should the organizer change availability: remove an interval, edit it in place, or remove part of an interval? | Not yet asked |
+| Q-03 | If the same student is entered twice as an invitee, should the app reject the event or quietly keep one copy? | Not yet asked |
+| Q-04 | If the saved file is corrupt, should the app exit, or start empty without overwriting the file? | Not yet asked |
+| Q-05 | Can a draft event be cancelled, or only a scheduled one? | Not yet asked |
+| Q-06 | Can responses (especially DECLINED) be recorded before an event is scheduled? | Not yet asked |
+| Q-07 | Can a date window or an availability interval be in the past? | Not yet asked |
+| Q-08 | Should the app save after every change, or only when the organizer chooses Save? | Not yet asked |
+
+### Already answered by the brief (do not ask)
+
+| Topic | Answer | Source |
+|---|---|---|
+| Overlapping or touching availability | Merge them | Brief §2 |
+| Can a student's ID change? | No, it never changes | Brief §2 |
+| Can an email match another student's? | No; emails are compared after trimming and lowercasing | Brief §2 |
+| Does a draft hold a room? | No; the room is reserved only at confirmation, after rechecking | Brief §3 |
+| Response values | PENDING (the default), ACCEPTED, DECLINED | Brief §2 |
+| Event duration | 30-180 minutes, in 30-minute steps | Brief §2 |
