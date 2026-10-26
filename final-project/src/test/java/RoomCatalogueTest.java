@@ -70,7 +70,7 @@ public class RoomCatalogueTest {
 	}
 	
 	@Test
-	@DisplayName("Name: the length lim applies after trimming, so 60 chars + padding is accepted")
+	@DisplayName("Name: the length limit applies after trimming, so 60 chars + padding is accepted")
 	void nameLengthMeasuredAfterTrim() {
 		Room room = add(1, "   " + "a".repeat(60) + "      ", 10);
 		assertEquals("a".repeat(60), room.getName());
