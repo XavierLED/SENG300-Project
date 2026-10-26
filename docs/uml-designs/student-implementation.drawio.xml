@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="agNIJI_cs-fCh83VEgx1">
+    <mxGraphModel dx="1028" dy="613" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sTdgCa7eOCd4kyNrUCNk-1" parent="1" style="swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;movable=1;resizable=1;rotatable=1;deletable=1;editable=1;locked=0;connectable=1;" value="Student" vertex="1">
+          <mxGeometry height="220" width="220" x="170" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="sTdgCa7eOCd4kyNrUCNk-2" parent="sTdgCa7eOCd4kyNrUCNk-1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=1;whiteSpace=wrap;html=1;movable=1;resizable=1;deletable=1;editable=1;locked=0;connectable=1;" value="-id: int&lt;div&gt;-name: string&lt;/div&gt;&lt;div&gt;-email: String&lt;br&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="220" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-5" parent="sTdgCa7eOCd4kyNrUCNk-1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;movable=1;resizable=1;rotatable=1;deletable=1;editable=1;locked=0;connectable=1;" value="&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;~Student(int, String, String): Student&lt;/div&gt;+getID(): int&lt;div&gt;+getName(): String&lt;/div&gt;&lt;div&gt;+getEmail(): String&lt;/div&gt;&lt;div&gt;~updateName(String): void&lt;/div&gt;&lt;div&gt;~updateEmail(String): void&lt;/div&gt;&lt;div&gt;+getInsensitiveEmail(): String&lt;/div&gt;&lt;div&gt;+ toString(): String&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="220" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-2" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;defaultLabelBackgroundColor=page;entryX=1;entryY=0.921;entryDx=0;entryDy=0;entryPerimeter=0;exitX=-0.004;exitY=0.918;exitDx=0;exitDy=0;exitPerimeter=0;edgeStyle=orthogonalEdgeStyle;innerLoopWaypoints=1;movable=1;resizable=1;rotatable=1;deletable=1;editable=1;locked=0;connectable=1;" target="sTdgCa7eOCd4kyNrUCNk-2" value="">
+          <mxGeometry height="50" relative="1" width="50" x="-0.5778" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="514.1" />
+              <mxPoint x="390" y="514.1" />
+              <mxPoint x="390" y="370" />
+              <mxPoint x="170" y="370" />
+              <mxPoint x="170" y="363.9" />
+              <mxPoint x="390" y="363.9" />
+            </Array>
+            <mxPoint x="169.99999999999997" y="360" as="sourcePoint" />
+            <mxPoint x="349.82000000000005" y="363.85" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-12" edge="1" parent="1" source="qiV7qtkMw0lPdZGwD5Vd-17" style="endArrow=open;html=1;endSize=12;startArrow=diamondThin;startSize=34;startFill=0;edgeStyle=orthogonalEdgeStyle;align=left;verticalAlign=bottom;rounded=0;defaultLabelBackgroundColor=page;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="1 ...*">
+          <mxGeometry relative="1" x="-0.3115" y="3" as="geometry">
+            <mxPoint x="570" y="460" as="sourcePoint" />
+            <mxPoint x="390" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-14" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="StudentManager" vertex="1">
+          <mxGeometry height="350" width="280" x="580" y="284" as="geometry" />
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-15" parent="qiV7qtkMw0lPdZGwD5Vd-14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- seedID: int&lt;div&gt;- students: HashSet&amp;lt;id. Student&amp;gt;&lt;/div&gt;&lt;div&gt;&lt;u&gt;- manager: StudentManager&lt;/u&gt;&lt;/div&gt;&lt;div&gt;&lt;u&gt;&lt;br&gt;&lt;/u&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="62" width="280" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-16" parent="qiV7qtkMw0lPdZGwD5Vd-14" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="2" width="280" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="qiV7qtkMw0lPdZGwD5Vd-17" parent="qiV7qtkMw0lPdZGwD5Vd-14" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="&lt;div&gt;- StudentManager(): StudentManager&lt;/div&gt;&lt;u&gt;+ getManager(): StudentManager&lt;/u&gt;&lt;div&gt;+ createStudent(String, String): Student throws IllegalArgumentException&lt;/div&gt;&lt;div&gt;- createStudent(int, String, String): Student throws&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IllegalArgumentException&lt;/span&gt;&lt;/div&gt;&lt;div&gt;+ getStudent(int): Student&lt;/div&gt;&lt;div&gt;- filterStudents(Predicate&amp;lt;Student&amp;gt;): List&amp;lt;Student&amp;gt;&lt;/div&gt;&lt;div&gt;+ editName(Student, String): void throws&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IllegalArgumentException&lt;/span&gt;&lt;/div&gt;&lt;div&gt;+ editEmail(Student, String): void throws&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IllegalArgumentException&lt;/span&gt;&lt;/div&gt;&lt;div&gt;+ searchName(String): List&amp;lt;Student&amp;gt;&lt;/div&gt;&lt;div&gt;+ searchEmail(String): List&amp;lt;Student&amp;gt;&lt;/div&gt;&lt;div&gt;+ import(List&amp;lt;Map&amp;lt;String, String&amp;gt;&amp;gt;): void &lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IllegalArgumentException&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="260" width="280" y="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
