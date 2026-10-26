@@ -82,6 +82,35 @@ public class RoomCatalogueTest {
 		assertEquals("Lab", add(1, "  Lab  ", 10).getName());
 	}
 	
+	//------------------------------capacity validation---------------------------------
+
+	@Test
+	@DisplayName("Capacity: 0 is rejected")
+	void capacityZeroRejected() {
+		assertThrows(IllegalArgumentException.class, () -> add(1, "Room", 0));
+	}
 	
+	@Test
+	@DisplayName("Capacity: negative is rejected")
+	void capacityNegativeRejected() {
+		assertThrows(IllegalArgumentException.class, () -> add(1, "Room", -5));
+	}
 	
+	@Test
+	@DisplayName("Capacity: 1 is lower boundary and is accepted")
+	void capacityOneAccepted() {
+		assertEquals(1, add(1, "Room", 1).getCapacity());
+	}
+	
+	@Test
+	@DisplayName("Capacity: 100 is upper boundary and is accepted")
+	void capacityHundredAccepted() {
+		assertEquals(100, add(1, "Room", 100).getCapacity());
+	}
+	
+	@Test
+	@DisplayName("Capacity: 101 is rejected")
+	void capacityHundredOneAccepted() {
+		assertThrows(IllegalArgumentException.class, () -> add(1, "Room", 101));
+	}
 }
