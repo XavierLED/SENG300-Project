@@ -176,5 +176,65 @@ public class RoomCatalogueTest {
 		add(1, "Room", 10);
 		assertThrows(IllegalArgumentException.class, () -> add(2, "   Room   ", 10));
 	}
+	
+	//------------------------------NFR-02: Failed Adds Change Nothing---------------------------------
+	
+	@Test
+	@DisplayName("NFR-02: every kind of failed add leaves the catalogue unchanged")
+	void failedAdds() {
+		Room original = add(1, "Room A", 10);
+		
+		assertThrows(IllegalArgumentException.class, () -> add(2,"", 10));								//bad name
+		assertThrows(IllegalArgumentException.class, () -> add(3,"Room C", 0));							//bad capacity
+		assertThrows(IllegalArgumentException.class, () -> add(1,"Room D", 10));						//dupe id
+		assertThrows(IllegalArgumentException.class, () -> add(4,"Room a", 10));						//dupe name
+		assertThrows(IllegalArgumentException.class, () -> catalogue.addRoom(5, "Room E", 10, null));	//null features
+		
+		assertEquals(List.of(original), catalogue.getAll());
+		assertTrue(catalogue.getRoom(2).isEmpty());
+		assertTrue(catalogue.getRoom(5).isEmpty());
+	}
+	
+	//------------------------------Lookup---------------------------------
 
+	@Test
+	@DisplayName("getRoom: finds an existing ID and returns empty for an unknown one")
+	void getRoomByID() {
+		Room room = add(7, "Room", 10);
+		assertEquals(room, catalogue.getRoom(7).orElseThrow());
+		assertTrue(catalogue.getRoom(8).isEmpty());
+	}
+	
+	@Test
+	@DisplayName("getByName: ignores case and surrounding whitespaces")
+	void getRoomByName() {
+		Room room = add(1, "Room", 10);
+		assertEquals(room, catalogue.getByName("room").orElseThrow());
+		assertEquals(room, catalogue.getByName("    ROOM    ").orElseThrow());
+	}
+	
+	@Test
+	@DisplayName("getAll: empty catalogue returns an empty list")
+	void getAllEmpty() {
+		assertTrue(catalogue.getAll().isEmpty());
+	}
+	
+	@Test
+	@DisplayName("getAll: ordered by ID ascending regardless of insert order")
+	void getAllOrdered() {
+		add(5, "E", 10);
+		add(1, "A", 4);
+		add(3, "C", 5);
+		List<Integer> ids = catalogue.getAll().stream().map(Room::getID).toList();
+		assertEquals(List.of(1, 3, 5), ids);
+	}
+	
+	@Test
+	@DisplayName("getAll: returned list cannot be used to modift the catalogue")
+	void getAllUnmodifiable() {
+		Room room = add(1, "Room", 10);
+		List<Room> all = catalogue.getAll();
+		assertThrows(UnsupportedOperationException.class, () -> all.add(room));
+		assertThrows(UnsupportedOperationException.class, all::clear);
+	}
 }
