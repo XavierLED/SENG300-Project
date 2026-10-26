@@ -30,8 +30,27 @@ public class RoomCatalogue {
 	 * @throws IllegalArgumentException for any invalid argument or a duplicate
 	 */
 	public Room addRoom(int id, String name, int capacity, Set<RoomFeature> features) throws IllegalArgumentException {
-		//todo
-		return null;
+		//Null checks first, bad input gives a clear error message
+		if (name == null) throw new IllegalArgumentException("Room name is required");
+		if (features == null) throw new IllegalArgumentException("Features must not be null");
+		
+		//Trim inputs before validating them, the legnth rule applies to the trimmed name
+		name = name.trim();
+		if (name.isEmpty() || name.length() > MAX_NAME)
+			throw new IllegalArgumentException("Room must be 1-" + MAX_NAME + " characters");
+		if (capacity < MIN_CAPACITY || capacity > MAX_CAPACITY)
+			throw new IllegalArgumentException("Room capacity must be " + MIN_CAPACITY + "-" + MAX_CAPACITY);
+		
+		//Checks if the room ID/name already exists (case-insensitive)
+		if (rooms.containsKey(id))
+			throw new IllegalArgumentException("Duplicate room ID: " + id);
+		if (getByName(name).isPresent())
+			throw new IllegalArgumentException("Duplicate room name: " + name);
+		
+		//Only reached when everything has been validated, catalog only now gets updated
+		Room room = new Room(id, name, capacity, features);
+		rooms.put(id, room);
+		return room;
 	}
 	
 	/**
