@@ -94,7 +94,7 @@ public class StudentManager {
     public boolean isValidEmail(String email){
         // We use a regex to check if the email matches the format. I searched up IETF email rules and they are ridiculous
         // We will just assume emails are in the following formats <non-whitespace>@<non-whitespace>.<non-whitespace>
-        return email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+        return email.matches("[^@\\s]+@[^@\\s]+");
     }
 
     /**
