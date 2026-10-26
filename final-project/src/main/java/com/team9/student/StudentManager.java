@@ -1,21 +1,17 @@
 package com.team9.student;
-
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
-
 /**
  * Singleton class to manage, create, and edit students for CampusPlan
  * StudentManager
  */
 public class StudentManager {
-
     private int seedID = 0;
-    private HashSet<Student> students = new HashSet<>();
+    private HashMap<Integer, Student> students = new HashMap<>();
+    // Create our singleton at this instance
     private static StudentManager manager = new StudentManager();
-
     /**
      * Constructs a StudentManager instance, this is intentially private to prevent other classes from instantiating StudentManager
      */
@@ -38,6 +34,7 @@ public class StudentManager {
      */
     public Student createStudent(String name, String email)
             throws IllegalArgumentException {
+                // Generate an id by 
     }
 
     /**
@@ -57,6 +54,7 @@ public class StudentManager {
      * @return the matching student
      */
     public Student getStudent(int id) {
+        return this.students.
     }
 
     /**
@@ -109,7 +107,7 @@ public class StudentManager {
      * @param students the list of student records to import
      * @throws IllegalArgumentException if the supplied records are invalid
      */
-    public void importList(Map<String, String> students)
+    public void importStudents(List<Map<String, String>> students)
             throws IllegalArgumentException {
     }
 }
