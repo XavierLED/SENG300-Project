@@ -1,4 +1,5 @@
 package com.team9.student;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,18 +50,36 @@ public class StudentManager {
      */
     private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
         // Validate the name and email provided
+        this.validateName(name);
+        this.validateEmail(email);
+        // Create the new student and add it into our hashmap
+        Student newStudent = new Student(id, name, email);
+        students.put(id, newStudent);
+        return newStudent;
+    }
+    /**
+     * Validates a name and throws an IllegalArgumentException if the name is invalid
+     * @param name The name to be validated
+     */
+    private void validateName(String name){
         if(!isValidName(name)) throw new IllegalArgumentException("Invalid name provided: " + name);
+    }
+    /**
+     * Validates an email by checking format and uniqueness
+     * Throws an IllegalArgumentException if the name is invalid
+     * @param email The email to be validated
+     */
+    private void validateEmail(String email){
         if(!isValidEmail(email)) throw new IllegalArgumentException("Invalid email provided: " + email);
         // Validate that this email address is actually unique
-        if()
-        return new Student(id, name, email);
+        if(filterStudents((student)->student.getInsensitiveEmail().equals(email)).size() != 0) throw new IllegalArgumentException("Email already in use: " + email);
     }
     /**
      * Validates a provided name string
      * @param name The name to validate
      * @return True if the name falls within the required specifications 1-100 characters
      */
-    private boolean isValidName(String name){
+    public boolean isValidName(String name){
         // Check if the name is within the valid parameters
         return name.length() <= 100 && name.length() >= 1;
     }
@@ -69,7 +88,7 @@ public class StudentManager {
      * @param email The email to validate
      * @return True if the email follows the format <non-whitespace>@<non-whitespace>.<non-whitespace> and of course no whitespace
      */
-    private  boolean isValidEmail(String email){
+    public boolean isValidEmail(String email){
         // We use a regex to check if the email matches the format. I searched up IETF email rules and they are ridiculous
         // We will just assume emails are in the following formats <non-whitespace>@<non-whitespace>.<non-whitespace>
         return email.matches("[^\\s]+@[^\\s]+\\.[^\\s]+");
@@ -101,8 +120,11 @@ public class StudentManager {
      * @param name the new name
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
-    public void editName(Student student, String name)
-            throws IllegalArgumentException {
+    public void editName(Student student, String name) throws IllegalArgumentException {
+        // Validate the name before editing
+        validateName(name);
+        // Edit the student name
+        student.updateName(name);
     }
 
     /**
@@ -111,8 +133,11 @@ public class StudentManager {
      * @param email the new email address
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
-    public void editEmail(Student student, String email)
-            throws IllegalArgumentException {
+    public void editEmail(Student student, String email) throws IllegalArgumentException {
+        // Validate the email of the student
+        validateEmail(email);
+        // Update the student email
+        student.updateEmail(email);
     }
 
     /**
@@ -126,7 +151,7 @@ public class StudentManager {
     }
 
     /**
-     * Searches for students by email address
+     * Searches for students by email address, this uses trimmed and lowercased search
      * @param email the email address to search for
      * @return a list of students matching the specified email
      */
@@ -137,10 +162,23 @@ public class StudentManager {
 
     /**
      * Imports students from the supplied list of student records
-     * @param students the list of student records to import
+     * @param students the list of student records to import, expected as a Map<String, String> where each key matches the values of 
      * @throws IllegalArgumentException if the supplied records are invalid
+     * @return A list of the newly added students
      */
-    public void importStudents(List<Map<String, String>> students) throws IllegalArgumentException {
+    public List<Student> importStudents(List<Map<String, String>> students) throws IllegalArgumentException {
+        List<Student> newStudents = new ArrayList<>();
+        // Iterate over each potential student
+        for(Map<String,String> student : students){
+            // Check for key existence
+            for(String key : new String[] {"id", "name", "email"}){
+                // Check if the key exists for each student
+                if(student.get(key) == null) throw new IllegalArgumentException("Expected key in student: " + key);
+            }
+            // Attempt to create the student with each key
+            newStudents.add(createStudent(Integer.parseInt(student.get("id")), student.get("name"),student.get("email"));
+        }
+        return newStudents;
     }
 }
 
