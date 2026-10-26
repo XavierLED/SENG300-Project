@@ -94,7 +94,12 @@ public class RoomCatalogue {
 	 * @throws IllegalArgumentException if requiredFeatures is null
 	 */
 	public List<Room> filter(int minCapacity, Set<RoomFeature> requiredFeatures) throws IllegalArgumentException {
-		//todo filtering
-		return null;
+		//Null checker to throw error message
+		if (requiredFeatures == null) throw new IllegalArgumentException("Required features may not be null");
+		
+		return rooms.values().stream()
+				.filter(room -> room.getCapacity() >= minCapacity)	//equal capacity matches
+				.filter(room -> room.getFeatures().containsAll(requiredFeatures))	//needs to contain every required feature
+				.toList();
 	}
 }
