@@ -1,3 +1,4 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -58,15 +59,22 @@ public class StudentManagerTest {
     @Test 
     void testDuplicateEmail(){
         // Create an initial student
-        Student student = manager.createStudent(validName, validEmail);
+        manager.createStudent(validName, validEmail);
         // Assert that this should now throw
         assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, validEmail));
     }
     /**
-     * 
+     * Creates a student, edits the name, and sees if the changes are reflected
      */
     @Test 
     void testStudentEditing(){
-
+        // Create a student and edit the email
+        Student student = manager.createStudent(validName, validEmail);
+        manager.editEmail(student, "johan@gmail.com");
+        // Assert the email has changed
+        assertEquals("johan@gmail.com",student.getEmail() );
+        // Edit the name of the student
+        manager.editEmail(student, "martin");
+        assertEquals("martin", student.getName());
     }
 }
