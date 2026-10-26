@@ -58,7 +58,7 @@ These are the methods each part of the app gives to the rest, so we can build ou
 ## EventManager (event planning; FR-02 in P1, FR-05/06 in P2)
 | Method | Input | Returns | Errors |
 |---|---|---|---|
-| `createDraft(details)` | `EventDetails` | new `Event`, DRAFT, everyone PENDING | IAE: any Draft Event rule broken (UC-07) |
+| `createDraft(details)` | `EventDetails` | new `Event`, DRAFT, everyone PENDING | IAE: any Draft Event rule broken |
 | `editDraft(eventId, details)` | event ID, new `EventDetails` | nothing (replaces all details at once) | IAE: rule broken. ISE: event isn't a DRAFT |
 | `getEvent(eventId)` | event ID | the `Event` | IAE: no event with that ID |
 | `getEvents()` | none | read-only list | none |

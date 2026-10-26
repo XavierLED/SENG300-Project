@@ -18,7 +18,7 @@
 | Students | FR-01 | Christopher (started) | Create, view, edit and search work; duplicate email rejected (case-insensitive); a JUnit test for each rule passes |
 | Rooms | FR-01 | TBD | Rooms load from the seed JSON; filtering by capacity and features returns the right rooms (tests) |
 | Availability | FR-02 | TBD | Overlapping/touching times merge; 09:15, end before start, and times outside 08:00-22:00 are rejected (tests) |
-| Draft events | FR-02 | TBD | Create and edit drafts; every rule in UC-07 has a test that shows it's rejected |
+| Draft events | FR-02 | TBD | Create and edit drafts; every Draft Event rule has a test that shows it's rejected |
 | Save and load | FR-03, NFR-05 | TBD | After save and restart the data and IDs are the same; no file means start empty and offer seed data; corrupt file gives an error and the file is unchanged (tests use a temp folder) |
 | Sample data | FR-03 | TBD | At least 12 students, 6 rooms, 7 days of availability and 3 events; one dataset with a valid suggestion and one with none |
 | CLI menus | FR-01 to FR-03 | TBD | Every P1 action can be done from the menu, and errors show a clear message |
