@@ -20,8 +20,13 @@ public final class StudentAvailability {
 	}
 	
 	public static StudentAvailability of(Collection<TimeInterval> input) {
-		//TODO build availability from colelction of intervals
-		return null;
+		if (input == null) throw new IllegalArgumentException("Intervals may not be null");
+		
+		for (TimeInterval interval : input) {
+			if (interval == null) throw new IllegalArgumentException("Intevals may not contain null");
+		}
+		
+		return new StudentAvailability(merge(input));
 	}
 	
 	public StudentAvailability plus(TimeInterval added) {
