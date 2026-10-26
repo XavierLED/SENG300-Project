@@ -23,6 +23,10 @@ Notes:
 | UC-12 | Cancel Event | FR-05 | P2 |
 | UC-13 | Record Invitee Responses | FR-06 | P2 |
 
+### Use case diagram
+
+![Use case diagram](../design/diagrams/usecase.png)
+
 ### UC-01 Create Student
 | Create Student | |
 |---|---|
