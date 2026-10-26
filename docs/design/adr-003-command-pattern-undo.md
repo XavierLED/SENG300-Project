@@ -20,10 +20,10 @@ The brief also requires one design pattern that supports undo. In P3 (CR-02), a 
 Command. `CommandHistory` keeps two stacks, one for undo and one for redo. `run()` executes the command, and only if it works does it go on the undo stack and clear redo.
 
 ## Consequences
-- ✅ Each undo only touches what actually changed
-- ✅ In P3, a full replacement plan can be one command, so it undoes in one step
-- ✅ It's our own code, which the brief requires (a framework feature doesn't count)
-- ❌ We have to write `undo()` carefully for every action (e.g. undoing Confirm must free the room and set the event back to DRAFT)
+- Pro: Each undo only touches what actually changed
+- Pro: In P3, a full replacement plan can be one command, so it undoes in one step
+- Pro: It's our own code, which the brief requires (a framework feature doesn't count)
+- Con: We have to write `undo()` carefully for every action (e.g. undoing Confirm must free the room and set the event back to DRAFT)
 - Snapshots stay as a backup plan if one command's undo gets too complicated
 
 ## Validation evidence

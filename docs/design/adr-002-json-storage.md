@@ -27,11 +27,11 @@ Also: write straight over the old file, or write a temporary file first and then
 - If loading finds any problem, throw `StorageException` and leave the file alone.
 
 ## Consequences
-- ✅ The version number makes the P3 upgrade easier: P3 sees version 1 and upgrades it to version 2
-- ✅ If saving crashes halfway, the old file is still safe
-- ✅ `InMemoryDataStore` keeps tests fast and away from real files
-- ❌ Adds a library (the brief allows downloading dependencies)
-- ❌ Once we keep the P2 sample file, we can't casually rename JSON fields
+- Pro: The version number makes the P3 upgrade easier: P3 sees version 1 and upgrades it to version 2
+- Pro: If saving crashes halfway, the old file is still safe
+- Pro: `InMemoryDataStore` keeps tests fast and away from real files
+- Con: Adds a library (the brief allows downloading dependencies)
+- Con: Once we keep the P2 sample file, we can't casually rename JSON fields
 
 ## Validation evidence
 Planned tests:

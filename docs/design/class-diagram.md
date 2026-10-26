@@ -181,9 +181,9 @@ classDiagram
 ```
 
 ## Error handling
-- Bad input → `IllegalArgumentException`
-- Wrong state → `IllegalStateException`
-- File problem → `StorageException`
+- Bad input: `IllegalArgumentException`
+- Wrong state: `IllegalStateException`
+- File problem: `StorageException`
 
 The CLI catches these and shows the message. When something throws, nothing changes.
 
