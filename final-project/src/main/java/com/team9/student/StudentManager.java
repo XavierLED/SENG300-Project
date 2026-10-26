@@ -94,7 +94,7 @@ public class StudentManager {
     public boolean isValidEmail(String email){
         // We use a regex to check if the email matches the format. I searched up IETF email rules and they are ridiculous
         // We will just assume emails are in the following formats <non-whitespace>@<non-whitespace>.<non-whitespace>
-        return email.matches("[^\\s]+@[^\\s]+\\.[^\\s]+");
+        return email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     }
 
     /**
@@ -104,6 +104,17 @@ public class StudentManager {
      */
     public Student getStudent(int id) {
         return this.students.get(id);
+    }
+    /**
+     * Retrieves a student using the specified email
+     * @param email the email of the student to retrieve
+     * @return the matching student
+     */
+    public Student getStudent(String email) {
+        // We filter the students and depending on results return either the student or null
+        List<Student> result = filterStudents((student)->student.getInsensitiveEmail().equals(email.trim()));
+        // If there are no results return null
+        return result.size() == 0 ? null : result.getFirst();
     }
 
     /**
@@ -183,7 +194,7 @@ public class StudentManager {
                 if(student.get(key) == null) throw new IllegalArgumentException("Expected key in student: " + key);
             }
             // Attempt to create the student with each key
-            newStudents.add(createStudent(Integer.parseInt(student.get("id")), student.get("name"),student.get("email"));
+            newStudents.add(createStudent(Integer.parseInt(student.get("id")), student.get("name"),student.get("email")));
         }
         return newStudents;
     }
