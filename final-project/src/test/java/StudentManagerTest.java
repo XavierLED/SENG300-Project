@@ -62,4 +62,11 @@ public class StudentManagerTest {
         // Assert that this should now throw
         assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, validEmail));
     }
+    /**
+     * 
+     */
+    @Test 
+    void testStudentEditing(){
+
+    }
 }

@@ -76,4 +76,24 @@ public class Student {
     public String toString(){
         return String.format("ID: %d | Name: %s | Email: %s", this.id, this.name, this.email);
     }
+    /**    (non-Javadoc)
+     * Implements hashcode via ID
+     * @see java.lang.Object#hashCode()
+     */
+    @Override 
+    public int hashCode(){
+        return id;
+    }
+    /**    (non-Javadoc)
+     * Implements equals via comparison of the IDs
+     * @see java.lang.Object#equals(java.lang.Object)
+     */
+    @Override 
+    public boolean equals(Object o){
+        // If the object is an instance we compare the id's
+        if(o instanceof Student student){
+            return student.getID() == this.getID();
+        }
+        return  false;
+    }
 }
