@@ -32,9 +32,12 @@ public class StudentManager {
      * @return the created student
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
-    public Student createStudent(String name, String email)
-            throws IllegalArgumentException {
-                // Generate an id by 
+    public Student createStudent(String name, String email) throws IllegalArgumentException {
+        // Generate an id by repeatably incrementing our seedID until we no-longer fetch a valid student
+        int id;
+        while(this.getStudent(id = seedID++) != null);
+        // Call our private student method
+        return createStudent(id, name, email);
     }
 
     /**
@@ -44,8 +47,27 @@ public class StudentManager {
      * @return the created student
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
-    public Student createStudent(int id, String name, String email)
-            throws IllegalArgumentException {
+    private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
+        
+    }
+    /**
+     * Validates a provided name string
+     * @param name The name to validate
+     * @return True if the name falls within the required specifications 1-100 characters
+     */
+    private boolean isValidName(String name){
+        // Check if the name is within the valid parameters
+        return name.length() <= 100 && name.length() >= 1;
+    }
+    /**
+     * Validates a provided email string
+     * @param email The email to validate
+     * @return True if the email follows the format <non-whitespace>@<non-whitespace>.<non-whitespace> and of course no whitespace
+     */
+    private  boolean isValidEmail(String email){
+        // We use a regex to check if the email matches the format. I searched up IETF email rules and they are ridiculous
+        // We will just assume emails are in the following formats <non-whitespace>@<non-whitespace>.<non-whitespace>
+        return email.matches("[^\\s]+@[^\\s]+\\.[^\\s]+");
     }
 
     /**
@@ -54,7 +76,7 @@ public class StudentManager {
      * @return the matching student
      */
     public Student getStudent(int id) {
-        return this.students.
+        return this.students.get(id);
     }
 
     /**
@@ -107,8 +129,7 @@ public class StudentManager {
      * @param students the list of student records to import
      * @throws IllegalArgumentException if the supplied records are invalid
      */
-    public void importStudents(List<Map<String, String>> students)
-            throws IllegalArgumentException {
+    public void importStudents(List<Map<String, String>> students) throws IllegalArgumentException {
     }
 }
 
