@@ -48,6 +48,13 @@ These are the methods each part of the app gives to the rest, so we can build ou
 | `getAvailability(studentId)` | student ID | read-only list of intervals | IAE: no such student |
 | `isAvailable(studentId, interval)` | student ID, interval | `true` if one free time covers the whole interval | none |
 
+## CommitmentChecker (small interface)
+| Method | Input | Returns | Errors |
+|---|---|---|---|
+| `acceptedEventsDuring(studentId, interval)` | student ID, interval | SCHEDULED events the student ACCEPTED that overlap the interval (empty if none) | none |
+
+`EventManager` implements this. `AvailabilityManager` uses it in `removeAvailability`, so the two managers don't depend on each other in a loop.
+
 ## EventManager (event planning; FR-02 in P1, FR-05/06 in P2)
 | Method | Input | Returns | Errors |
 |---|---|---|---|
