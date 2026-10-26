@@ -48,7 +48,12 @@ public class StudentManager {
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
     private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
-        
+        // Validate the name and email provided
+        if(!isValidName(name)) throw new IllegalArgumentException("Invalid name provided: " + name);
+        if(!isValidEmail(email)) throw new IllegalArgumentException("Invalid email provided: " + email);
+        // Validate that this email address is actually unique
+        if()
+        return new Student(id, name, email);
     }
     /**
      * Validates a provided name string
@@ -84,8 +89,10 @@ public class StudentManager {
      * @param filter the filter used to filter students, passed directly into a stream
      * @return a list of students matching the filter
      */
-    public List<Student> filterStudents(
+    private List<Student> filterStudents(
             Predicate<Student> filter) {
+                // Simply stream our students and apply to filter exactly
+                return students.values().stream().filter(filter).toList();
     }
 
     /**
@@ -114,6 +121,8 @@ public class StudentManager {
      * @return a list of students matching the specified name
      */
     public List<Student> searchName(String name) {
+        // Filter our all students thats name starts with the provided string
+        return filterStudents((student)->student.getName().startsWith(name));
     }
 
     /**
@@ -122,6 +131,8 @@ public class StudentManager {
      * @return a list of students matching the specified email
      */
     public List<Student> searchEmail(String email) {
+        // Filter all our students with the case insensitive emails -> trimming + toLowerCase
+        return filterStudents((student)->student.getInsensitiveEmail().startsWith(email.trim().toLowerCase()));
     }
 
     /**
