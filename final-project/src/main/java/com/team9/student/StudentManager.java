@@ -180,5 +180,12 @@ public class StudentManager {
         }
         return newStudents;
     }
+    /**
+     * Resets the records of the student manager. This is intended only for testing
+     */
+    public void reset(){
+        this.seedID = 0;
+        this.students.clear();
+    }
 }
 
