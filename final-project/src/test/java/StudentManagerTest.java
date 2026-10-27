@@ -63,6 +63,15 @@ public class StudentManagerTest {
         assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, validEmail));
     }
     /**
+     * Tests that emails are compared without case, so the same email in capitals is still a duplicate
+     */
+    @Test
+    void testDuplicateEmailDifferentCase(){
+        manager.createStudent(validName, validEmail);
+        assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, "John@UCalgary.ca"));
+        assertEquals(validEmail, manager.getStudent(" JOHN@ucalgary.ca ").getEmail());
+    }
+    /**
      * Creates a student, edits the name, and sees if the changes are reflected
      */
     @Test 
