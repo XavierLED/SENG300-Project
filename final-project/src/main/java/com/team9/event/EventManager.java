@@ -78,7 +78,7 @@ public class EventManager {
 
     /**
      * Gets every event
-     * @return a list of all events
+     * @return a list of all events ordered by ID ascending
      */
     public List<Event> getAll() {
         return List.copyOf(events.values());
