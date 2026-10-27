@@ -75,7 +75,7 @@ public class StudentManager {
     private void validateEmail(String email){
         if(!isValidEmail(email)) throw new IllegalArgumentException("Invalid email provided: " + email);
         // Validate that this email address is actually unique
-        if(filterStudents((student)->student.getInsensitiveEmail().equals(email)).size() != 0) throw new IllegalArgumentException("Email already in use: " + email);
+        if(filterStudents((student)->student.getInsensitiveEmail().equals(email.toLowerCase())).size() != 0) throw new IllegalArgumentException("Email already in use: " + email);
     }
     /**
      * Validates a provided name string
@@ -112,7 +112,7 @@ public class StudentManager {
      */
     public Student getStudent(String email) {
         // We filter the students and depending on results return either the student or null
-        List<Student> result = filterStudents((student)->student.getInsensitiveEmail().equals(email.trim()));
+        List<Student> result = filterStudents((student)->student.getInsensitiveEmail().equals(email.trim().toLowerCase()));
         // If there are no results return null
         return result.size() == 0 ? null : result.getFirst();
     }

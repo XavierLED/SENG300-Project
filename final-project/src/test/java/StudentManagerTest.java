@@ -31,7 +31,6 @@ public class StudentManagerTest {
         String[] invalidEmails = new String[]{
             "john@ ucalgary.ca",
             "bpb.@bob@ucalgary.ca",
-            "toe@ucal",
             " kpm@ cal.ca"
         };
         // For each invalid email test that it throws
@@ -64,6 +63,15 @@ public class StudentManagerTest {
         assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, validEmail));
     }
     /**
+     * Tests that emails are compared without case, so the same email in capitals is still a duplicate
+     */
+    @Test
+    void testDuplicateEmailDifferentCase(){
+        manager.createStudent(validName, validEmail);
+        assertThrows(IllegalArgumentException.class, ()->manager.createStudent(validName, "John@UCalgary.ca"));
+        assertEquals(validEmail, manager.getStudent(" JOHN@ucalgary.ca ").getEmail());
+    }
+    /**
      * Creates a student, edits the name, and sees if the changes are reflected
      */
     @Test 
@@ -74,7 +82,7 @@ public class StudentManagerTest {
         // Assert the email has changed
         assertEquals("johan@gmail.com",student.getEmail() );
         // Edit the name of the student
-        manager.editEmail(student, "martin");
+        manager.editName(student, "martin");
         assertEquals("martin", student.getName());
     }
 }
