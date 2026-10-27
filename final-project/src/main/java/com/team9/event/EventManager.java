@@ -1,10 +1,16 @@
 package com.team9.event;
 
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.IntPredicate;
+ 
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
 
 /**
  * Creates, edits, and looks up events for CampusPlan.
@@ -46,6 +52,66 @@ public class EventManager {
         events.put(nextId, event);
         nextId++;
         return event;
+    }
+    
+    /**
+     * Rebuilds an event exactly as it was saved, keeping its ID. Used by the storage layer when loading (FR-03)
+     * Everything is validated BEFORE anything is stored, so bad record changes nothing (NFR-02)
+     * After a successful restore, new events get IDs larger than every restored ID
+     * 
+     * @param id, the saved ID of the event, must be positive and not already in use
+     * @param plan, the saved planning fields
+     * @param status, the saved status
+     * @param responses, the saved responses, must contain exactly one non-null response per invitee
+     * @param room, the saved room, null if none. Must be given together with 'scheduled'
+     * @param scheduled, the saved date/time. Null if none. Must fit plan's duration/date window
+     * @return the restored event
+     * @throws IllegalArgumentException if ID is invalid/duplicated, anything needed is null/doesn't exist, etc.
+     */
+    public Event restoreEvent(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Room room, TimeInterval scheduled) throws IllegalArgumentException {
+    	if (id < 1) throw new IllegalArgumentException("Event ID must be positive " + id);
+    	if (events.containsKey(id)) throw new IllegalArgumentException("Duplicate event ID: " + id);
+    	if (plan == null || status == null || responses == null) {
+    		throw new IllegalArgumentException("Plan, status, responses are all required");
+    	}
+    	checkReferences(plan);
+    	
+    	//Responses must cover exactly the invitees, with no null keys/values
+    	for (Map.Entry<Integer, Response> entry : responses.entrySet()) {
+    		if (entry.getKey() == null || entry.getValue() == null)
+    			throw new IllegalArgumentException("Responses may not contain null");
+    	}
+    	
+    	//Status, room and time must agree with each other
+    	Set<Integer> invitees = new HashSet<>(plan.invitees());
+    	if (!invitees.equals(responses.keySet())) 
+    		throw new IllegalArgumentException("Responses must cover exactly the invited students");
+    	
+    	if ((room == null) != (scheduled == null)) 
+    		throw new IllegalArgumentException("Room and schedule time must be given together");
+    	if (status == EventStatus.SCHEDULED && room == null)
+    		throw new IllegalArgumentException("A SCHEDULED event needs a room and a scheduled time");
+    	if (status == EventStatus.DRAFT && room != null)
+    		throw new IllegalArgumentException("A DRAFT event cannot have a room or a scheduled time");
+    	if (scheduled != null) {
+    		if (scheduled.durationMinutes() != plan.durationMinutes())
+    			throw new IllegalArgumentException("Scheduled time doesn't match the event duration");
+    		if (scheduled.date().isBefore(plan.windowStart()) || scheduled.date().isAfter(plan.windowEnd()))
+    			throw new IllegalArgumentException("Scheduled date is outside the event's date window");
+    	}
+    	
+    	//Everything is valid, now data is unchanged. Responses stored in invitee order
+    	Map<Integer, Response> ordered = new LinkedHashMap<>();
+    	for (int studentId : plan.invitees()) {
+    		ordered.put(studentId, responses.get(studentId));
+    	}
+    	Event event = new Event(id, plan);
+    	event.restore(status, ordered, room, scheduled);
+    	events.put(id, event);
+    	
+    	//Keep generated IDs unique after loading
+    	nextId = Math.max(nextId, id+1);
+    	return event;
     }
 
     /**
