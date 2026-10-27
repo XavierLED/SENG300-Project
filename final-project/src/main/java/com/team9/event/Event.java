@@ -3,6 +3,7 @@ package com.team9.event;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import com.team9.room.Room;
 import com.team9.time.TimeInterval;
@@ -66,13 +67,13 @@ public class Event {
     }
 
     /** @return the reserved room for the event */
-    public Room getRoom() {
-        return room;
+    public Optional<Room> getRoom() {
+        return Optional.ofNullable(room);
     }
 
     /** @return the scheduled date and time of the event */
-    public TimeInterval getScheduled() {
-        return scheduled;
+    public Optional<TimeInterval> getScheduled() {
+        return Optional.ofNullable(scheduled);
     }
 
     /**
