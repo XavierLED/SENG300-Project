@@ -17,12 +17,13 @@ public class StudentSearchMenu extends SearchMenu<Student>{
         super(input);
     }
     /**    (non-Javadoc)
-     * Filter the student by both name and email
+     * Filter the student by both name and email, updated CASE-INSENSITIVE
      * @see com.team9.ui.SearchMenu#filter(java.lang.Object, java.lang.String)
      */
     @Override
     protected boolean filter(Student object, String input) {
-        return object.getName().startsWith(input.toLowerCase().trim()) | object.getInsensitiveEmail().startsWith(input.trim());
+        String query = input.trim().toLowerCase();
+        return object.getName().toLowerCase().contains(query) || object.getInsensitiveEmail().contains(query);
     }
 
 }

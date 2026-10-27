@@ -17,12 +17,13 @@ public class RoomSearchMenu extends SearchMenu<Room>{
         super(input);
     }
     /**    (non-Javadoc)
-     * Filter the room by name and capacity
+     * Filter the room by name and capacity, case-insensitive
      * @see com.team9.ui.SearchMenu#filter(java.lang.Object, java.lang.String)
      */
     @Override
     protected boolean filter(Room object, String input) {
-        return object.getName().startsWith(input.toLowerCase().trim()) | (Integer.toString(object.getCapacity()).startsWith(input));
+    	String query = input.trim().toLowerCase();
+        return object.getName().toLowerCase().contains(query) || Integer.toString(object.getCapacity()).startsWith(query);
     }
 
 }
