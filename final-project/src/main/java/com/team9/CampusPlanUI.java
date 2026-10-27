@@ -288,12 +288,55 @@ public class CampusPlanUI {
     	}
     }
     
+    /**
+     * Replaces the plan of existing draft with newly entered values
+     */
     private void editDraft() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	if (event.getStatus() != EventStatus.DRAFT) {
+    		ConsoleUtil.waitForInput("Only DRAFT events can be edited, but this event is " + event.getStatus());
+    		return;
+    	}
     	
+    	System.out.println("Enter the new details. Responses will be reset to PENDING.");
+    	EventDraft plan = readPlan();
+    	
+    	if (plan == null)
+    		return;
+    	try {
+    		app.events().editDraft(event.getID(), plan);
+    		ConsoleUtil.waitForInput("Updated draft event:\n" + event);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
     }
     
     private EventDraft readPlan() {
+    	String title = ConsoleUtil.readString("Event title: ", "Invalid title.", null, true);
+    	List<Integer> invitees = chooseInvitees();
     	
+    	if (invitees == null)
+    		return null;
+    	
+    	LocalDate windowStart = readDate("First possible date");
+    	LocalDate windowEnd = readDate("Last possible date");
+    	int duration = ConsoleUtil.readInt("Duration in minutes, 30-180: ", "Please enter whole number in range (Steps of 30 only).", 30, 180);
+    	Set<RoomFeature> features = chooseFeatures("Room must have");
+    	int minAttendance = ConsoleUtil.readInt("Minimum atendance (2 to " + invitees.size() + "): ", "Please enter a whole number in that range.", 2, invitees.size());
+    	
+    	try {
+    		return new EventDraft(title, invitees, windowStart, windowEnd, duration, features, minAttendance);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput("That event was not created: " + e.getMessage());
+    		return null;
+    	}
+    }
+    
+    private List<Integer> chooseInvitees() {
+    	return null;
+    	//TODO: implement
     }
     
     private String describe(Event event) {
@@ -306,6 +349,10 @@ public class CampusPlanUI {
      */
     private void availabilityMenu() {
 
+    }
+    
+    private LocalDate readDate(String label) {
+    	
     }
 
     //--------------------------------------------DATA STUFF--------------------------------------------------
