@@ -26,6 +26,10 @@ public abstract class SearchMenu<C> {
     public C search(String message, String errorMessage){
         // Do this infinitely
         while(true){
+        if(searchList.size() == 0){
+            ConsoleUtil.waitForInput("No searchable items.");
+            return null;
+        }
         // Display the search list
         display(searchList);
         // Get the result from the search list

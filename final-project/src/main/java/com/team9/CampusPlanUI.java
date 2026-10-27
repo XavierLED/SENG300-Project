@@ -1,0 +1,549 @@
+package com.team9;
+ 
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+ 
+import com.team9.app.CampusPlanApp;
+import com.team9.event.Event;
+import com.team9.event.EventDraft;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.room.Room;
+import com.team9.room.RoomFeature;
+import com.team9.storage.JsonFileDataStore;
+import com.team9.storage.StorageException;
+import com.team9.student.Student;
+import com.team9.time.TimeInterval;
+import com.team9.ui.ConsoleUtil;
+import com.team9.ui.EventSearchMenu;
+import com.team9.ui.RoomSearchMenu;
+import com.team9.ui.StudentSearchMenu;
+
+/**
+ * Singleton class that runs and manages the menu
+ * ONLY HANDLES INPUT OUTPUT, every rule and change goes through CampusPlanApp
+ * CampusPlanUI
+ */
+public class CampusPlanUI {
+    private static boolean initialized = false;
+    private final CampusPlanApp app;
+    private final Path seedFolder;
+
+    /**
+     * The constructor for the campus plan UI
+     * 
+     * @param app, the application which owns the managers and storage
+     * @param seedFolder, the folder directory holding sample-data files
+     * @throws IllegalStateException if UI has been created already
+     * @throws IllegalArgumentException if an arg is null
+     * 
+     */
+    CampusPlanUI(CampusPlanApp app, Path seedFolder) {
+        // If we have alreayd initialized the UI, throw an error
+        if (initialized)
+            throw new IllegalStateException("Cannot initialize multiple CampusUI classes.");
+        if (app == null || seedFolder == null)
+        	throw new IllegalArgumentException("The app and seed folder are required");
+        
+        initialized = true;
+        this.app = app;
+        this.seedFolder = seedFolder;
+    }
+
+    private record MenuChoice(String name, Runnable function) {
+    };
+    
+    private record SeedOption(String name, String fileName) {
+    };
+
+    /**
+     * Runs the UI loop.
+     */
+    public void run() {
+        // The menu choices and where they go.
+        MenuChoice[] menuChoices = {
+        		new MenuChoice("Manage Students", this::studentMenu),
+                new MenuChoice("Manage Rooms", this::roomsMenu),
+                new MenuChoice("Manage Events", this::eventMenu),
+                new MenuChoice("Manage Availablility", this::availabilityMenu),
+                new MenuChoice("Load Data", this::dataMenu),
+        };
+        String[] names = Arrays.stream(menuChoices).map(MenuChoice::name).toArray(String[]::new);
+        for (;;) {
+        	//Gets user choice
+        	int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again.", names);
+        	if (userChoice == -1) break;
+        	menuChoices[userChoice].function().run();
+        }
+        //Give user a chance to save their work
+        if (ConsoleUtil.getConfirmation("Save changes before exiting? (yes/no): ")) 
+        	save();
+        System.out.println("Thank you for using CampusPlan!");
+    }
+
+    
+    //--------------------------------------------STUDENTS MENU--------------------------------------------------
+    /**
+     * The student menu for editing/creating/searching students
+     */
+    private void studentMenu() {
+        for (;;) {
+            System.out.println("Welcome to the student menu.");
+            String[] choices = {
+                    "View Students",
+                    "Edit Students",
+                    "Create Student",
+            };
+            // Gets the user choice for the initial menu
+            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
+                    choices);
+            // If the choice is -1 return.
+            if (userChoice == -1)
+                break;
+            switch (userChoice) {
+                case 0:
+                    chooseStudent("Search available students: ");
+                    break;
+                case 1: {
+                    Student student = chooseStudent("Search available students: ");
+                    if (student == null)
+                        break;
+                    int choice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
+                            new String[] {
+                                    "Edit Name",
+                                    "Edit Email"
+                            });
+                    try {
+                        switch (choice) {
+                            case 0:
+                                app.students().editName(student, ConsoleUtil.readString("Please enter a name: ", "Invalid name provided", null, true));
+                                ConsoleUtil.waitForInput("Updated: " + student);
+                                break;
+                            case 1:
+                                app.students().editEmail(student, ConsoleUtil.readString("Please enter an email: ", "Invalid email provided", null, true));
+                                ConsoleUtil.waitForInput("Updated: " + student);
+                                break;
+                            default:
+                                break;
+                        }
+                    } catch (RuntimeException e) {
+                        ConsoleUtil.waitForInput(e.getMessage());
+                    }
+                    break;
+                }
+                case 2: {
+                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.", null, false);
+                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.", null, false);
+                    try {
+                        Student created = app.students().createStudent(name, email);
+                        ConsoleUtil.waitForInput("Successfully created new student: " + created);
+                    } catch (RuntimeException e) {
+                        ConsoleUtil.waitForInput(e.getMessage());
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+    }
+    
+    /*
+     * Lets user search and pick a student, cleans up the code a bit to have this separated
+     * @param prompt, the message shown above search box
+     * @return the chosen student (or null if exited)
+     */
+    private Student chooseStudent(String prompt) {
+    	return new StudentSearchMenu(app.students().getAll()).search(prompt, "Invalid student choice");
+    }
+
+    //--------------------------------------------ROOMS MENU--------------------------------------------------
+    /**
+     * The runnable function for the room menu
+     * This has the following options to search by name + capacity
+     * Also filters by required features.
+     * Displays all the rooms
+     * Has filtering option
+     */
+    private void roomsMenu() {
+    	for (;;) {
+    		System.out.println("Welcome to the room menu.");
+    		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
+    				"View all rooms",
+    				"Filter rooms by capacity and features",
+    				"Search rooms by name or capacity"
+    			});
+    		if (userChoice == -1) {
+    			break;
+    		}
+    		
+    		switch (userChoice) {
+    			case 0:
+    				showRooms(app.rooms().getAll());
+    				break;
+    			case 1:
+    				int minCapacity = ConsoleUtil.readInt("Minimum capacity (1-100): ", "Please enter a whole number in that range", 1, 100);
+    				Set<RoomFeature> required = chooseFeatures("Require");
+    				showRooms(app.rooms().filter(minCapacity, required));
+    				break;
+    			case 2:
+    				new RoomSearchMenu(app.rooms().getAll()).search("Search rooms: ", "Invalid room choice");
+    				break;
+    			default:
+    				break;
+    		}
+    	}
+    }
+    
+    /**
+     * Shows a list of rooms, or says none match
+     * @param rooms, the rooms to show
+     */
+    private void showRooms(List<Room> rooms) {
+    	if (rooms.isEmpty()) {
+    		ConsoleUtil.waitForInput("No rooms match.");
+    		return;
+    	}
+    	ConsoleUtil.waitForInput(rooms.stream().map(Room::toString).collect(Collectors.joining("\n")));
+    }
+    
+    /**
+     * Asks yes/no for every room feature
+     * @param s, the word used in question 
+     * @return the features user agreed to
+     */
+    private Set<RoomFeature> chooseFeatures(String s) {
+    	Set<RoomFeature> chosen = EnumSet.noneOf(RoomFeature.class);
+    	
+    	for (RoomFeature feature : RoomFeature.values()) {
+    		if (ConsoleUtil.getConfirmation(s + " " + feature + "? (yes/no): "))
+    			chosen.add(feature);
+    	}
+    	return chosen;
+    }
+    
+    //--------------------------------------------EVENTS MENU--------------------------------------------------
+    /**
+     * Allows the ability to create, edit, and view draft events and planning
+     * constraints
+     * View available events as well.
+     */
+    private void eventMenu() {
+    	for (;;) {
+    		System.out.println("Welcome to the event menu.");
+    		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
+    				"View events",
+    				"Create draft event",
+    				"Edit draft event"
+    			});
+    		if (userChoice == -1)
+    			break;
+    		switch (userChoice) {
+    			case 0:
+    				Event event = chooseEvent();
+    				if (event != null)
+    					ConsoleUtil.waitForInput(describe(event));
+    				break;
+    			case 1:
+    				createDraft();
+    				break;
+    			case 2:
+    				editDraft();
+    				break;
+    			default:
+    				break;
+    		}
+    	}
+    }
+    
+    /**
+     * Lets user search for an event and pick
+     * @return event or null if exited
+     */
+    private Event chooseEvent() {
+    	return new EventSearchMenu(app.events().getAll()).search("Search events by title or ID: ", "Invalid event choice");
+    }
+    
+    /**
+     * Creates a new draft event from user input
+     */
+    private void createDraft() {
+    	EventDraft plan = readPlan();
+    	if (plan == null)
+    		return;
+    	try {
+    		Event event = app.events().createDraft(plan);
+    		ConsoleUtil.waitForInput("Created draft event: \n" + event);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+    
+    /**
+     * Replaces the plan of existing draft with newly entered values
+     */
+    private void editDraft() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	if (event.getStatus() != EventStatus.DRAFT) {
+    		ConsoleUtil.waitForInput("Only DRAFT events can be edited, but this event is " + event.getStatus());
+    		return;
+    	}
+    	
+    	System.out.println("Enter the new details. Responses will be reset to PENDING.");
+    	EventDraft plan = readPlan();
+    	
+    	if (plan == null)
+    		return;
+    	try {
+    		app.events().editDraft(event.getID(), plan);
+    		ConsoleUtil.waitForInput("Updated draft event:\n" + event);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+    
+    /**
+     * Reads every planning field for user, doesn't do any validation itself
+     * @return the plan, or null if user exited/values get rejected
+     */
+    private EventDraft readPlan() {
+    	String title = ConsoleUtil.readString("Event title: ", "Invalid title.", null, true);
+    	List<Integer> invitees = chooseInvitees();
+    	
+    	if (invitees == null)
+    		return null;
+    	
+    	LocalDate windowStart = readDate("First possible date");
+    	LocalDate windowEnd = readDate("Last possible date");
+    	int duration = ConsoleUtil.readInt("Duration in minutes, 30-180: ", "Please enter whole number in range (Steps of 30 only).", 30, 180);
+    	Set<RoomFeature> features = chooseFeatures("Room must have");
+    	int minAttendance = ConsoleUtil.readInt("Minimum atendance (2 to " + invitees.size() + "): ", "Please enter a whole number in that range.", 2, invitees.size());
+    	
+    	try {
+    		return new EventDraft(title, invitees, windowStart, windowEnd, duration, features, minAttendance);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput("That event was not created: " + e.getMessage());
+    		return null;
+    	}
+    }
+    
+    /**
+     * Lets user pick 2-20 distinct invitees
+     * @return the invitee IDs, or null if exited with < 2
+     */
+    private List<Integer> chooseInvitees() {
+    	List<Integer> chosen = new ArrayList<>();
+    	for(;;) {
+    		Student student = chooseStudent("Search for invitee number " + (chosen.size() + 1) + ": ");
+    		if (student == null) {
+    			//User left search
+    			if (chosen.size() >= 2)
+    				return chosen;
+    			ConsoleUtil.waitForInput("An event needs at least 2 invitees, so nothing was created.");
+    			return null;
+    		}
+    		
+    		if (chosen.contains(student.getID())) {
+    			ConsoleUtil.waitForInput(student.getName() + " is already invited!");
+    			continue;
+    		}
+    		
+    		chosen.add(student.getID());
+    		System.out.println("Invited so far: " + chosen.stream()
+    					.map(id -> app.students().getStudent(id.intValue()).getName())
+    					.collect(Collectors.joining(", ")));
+    		//Project maximum
+    		if (chosen.size() == 20)
+    			return chosen;
+    		if (chosen.size() >= 2 && !ConsoleUtil.getConfirmation("Add another invitee? (yes/no): "))
+    			return chosen;
+    	}
+    }
+    
+    /**
+     * Builds a human-readable description of an event, with invitee responses shown separately from availability
+     * @param event, the event to display
+     * @return the description
+     */
+    private String describe(Event event) {
+    	EventDraft plan = event.getPlan();
+    	StringBuilder text = new StringBuilder();
+    	text.append(event).append('\n');
+    	
+    	text.append("Window: ").append(plan.windowStart()).append(" to ").append(plan.windowEnd()).append('\n');
+    	text.append("Duration: ").append(plan.durationMinutes()).append(" minutes\n");
+    	text.append("Required Features: ").append(plan.requiredFeatures().isEmpty() ? "none" : plan.requiredFeatures()).append('\n');
+    	text.append("Minimum attendance: ").append(plan.minAttendance()).append('\n');
+    	
+    	event.getRoom().ifPresent(room -> text.append("Room: ").append(room.getName()).append('\n'));
+    	event.getScheduled().ifPresent(slot -> text.append("Scheduled: ").append(slot).append('\n'));
+    	
+    	text.append("Invitees and Reponses:");
+    	for (Map.Entry<Integer, Response> entry : event.getResponses().entrySet()) {
+    		int studentId = entry.getKey();
+    		Student student = app.students().getStudent(studentId);
+    		text.append("\n ").append(student == null ? "student " + studentId : student.getName()).append(" - ").append(entry.getValue());
+    	}
+    	
+    	return text.toString();
+    }
+    //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
+    /**
+     * Seperate menu to manage the availability of individual students
+     * This will be able to edit and set a manager for this
+     */
+    private void availabilityMenu() {
+    	Student student = chooseStudent("Select a student to manage availablity: ");
+    	if (student == null)
+    		return;
+    	
+    	for (;;) {
+    		int userChoice = ConsoleUtil.readChoice("Availability for " + student.getName() + ":", "Invalid choice, try again", new String[] {
+    				"View availability",
+    				"Add available time",
+    				"Remove available time"
+    			});
+    		if (userChoice == -1)
+    			break;
+    		try {
+    			switch (userChoice) {
+    				case 0:
+    					List<TimeInterval> intervals = app.availability().get(student.getID()).intervals();
+    					ConsoleUtil.waitForInput(intervals.isEmpty() 
+    							? student.getName() + " has no availability recorded, so is unavailable at all times." 
+    							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining("\n")));
+    					break;
+    				case 1:
+    					app.availability().addInterval(student.getID(), readInterval());
+    					ConsoleUtil.waitForInput("Availability added.");
+    					break;
+    				case 2:
+    					app.availability().removeInterval(student.getID(), readInterval());
+    					ConsoleUtil.waitForInput("Availability removed.");
+    					break;
+    				default:
+    					break;
+    			}
+    		} catch (IllegalArgumentException e) {
+    			//Includes invalid intervals (like not on a 30min boundary)
+    			ConsoleUtil.waitForInput(e.getMessage());
+    		}
+    	}
+    }
+    
+    /**
+     * Reads a date, start/end time. TimeInterval validaes them when it is created
+     * @return the interval
+     * @throws IllegalArgumentException if the interval breaks the interval rules
+     */
+    private TimeInterval readInterval() {
+    	LocalDate date = readDate("Date");
+    	LocalTime start = readTime("Start time");
+    	LocalTime end = readTime("End time");
+    	return new TimeInterval(date, start, end);
+    }
+    
+    /**
+     * Keeps asking until user inputs vlaid date
+     * @param label, what the date is for
+     * @return date
+     */
+    private LocalDate readDate(String label) {
+		for (;;) {
+			String text = ConsoleUtil.readString(label + " (yyyy-mm-dd): ", "Invalid input", null, false);
+			try {
+				return LocalDate.parse(text);
+			} catch (IllegalArgumentException e) {
+				System.out.println("Please enter a date in format stated.");
+			}
+		}
+    }
+    
+    /**
+     * Keeps asking until user inputs valid time
+     * @param label, what the time is for
+     * @return time
+     */
+    private LocalTime readTime(String label) {
+    	for (;;) {
+    		String text = ConsoleUtil.readString(label + " (hh:mm, 24-hour): ", "Invalid input.", null, false);
+    		try {
+    			return LocalTime.parse(text);
+    		} catch (IllegalArgumentException e) {
+    			System.out.println("Please enter a time in format stated.");
+    		}
+    	}
+    }
+
+    //--------------------------------------------DATA STUFF--------------------------------------------------
+    /**
+     * Saves the data, or loads data from a source file for rooms and students
+     */
+    private void dataMenu() {
+    	SeedOption[] seeds = {
+    			new SeedOption("Main sample data (12 students, 6 rooms, 3 events)", "seed-data.json"),
+    			new SeedOption("Scenario: a valid suggestion exists", "seed-suggestion.json"),
+    			new SeedOption("Scenario: no valid suggestion", "seed-no-suggestion.json"),
+    	};
+    	
+    	String[] choices = new String[seeds.length + 1];
+    	choices[0] = "Save data now";
+    	
+    	for (int i = 0; i < seeds.length; i++) {
+    		choices[i+1] = "Load sample data: " + seeds[i].name();
+    	}
+    	
+    	int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Try again", choices);
+    	if (userChoice == -1)
+    		return;
+    	if (userChoice == 0) {
+    		save();
+    		return;
+    	}
+    	
+    	loadSeed(seeds[userChoice - 1]);
+    }
+    
+    /**
+     * Saves everything and tells result
+     */
+    private void save() {
+    	try {
+    		app.save();
+    		ConsoleUtil.waitForInput("Data saved");
+    	} catch (StorageException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+    
+    /**
+     * Loads a sample data file into the empty app. It's not saved until use chooses to
+     * @param seed, sample data to load
+     */
+    private void loadSeed(SeedOption seed) {
+    	if (!app.isEmpty()) {
+    		ConsoleUtil.waitForInput("Sample data can only be loaded into an empty application.\n"
+    				+ "To start over, move or delete the data file (data/campusplan.json) and restart.");
+    		return;
+    	}
+    	
+    	Path file = seedFolder.resolve(seed.fileName());
+    	try {
+    		app.loadSeed(new JsonFileDataStore(file));
+    		ConsoleUtil.waitForInput("Loaded " + file + ".\nChoose \"Save Data Now\" to keep it.");
+    	} catch (StorageException e) {
+    		ConsoleUtil.waitForInput("Could not load " + file + ": " + e.getMessage());
+    	}
+    }
+}

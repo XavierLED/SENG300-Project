@@ -176,7 +176,7 @@ public class ConsoleUtil {
 	 * @param initMsg The initial message to print to the console prior to waiting for user input. 
 	 */
 	public static void waitForInput(String initMsg) {
-		System.out.println(initMsg + "\n Press [Enter] to continue.");
+		System.out.println(initMsg + "\nPress [Enter] to continue.");
 		inputScanner.nextLine();
 		System.out.println();
 	}

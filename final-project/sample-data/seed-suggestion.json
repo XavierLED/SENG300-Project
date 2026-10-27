@@ -1,0 +1,155 @@
+{
+  "formatVersion": 1,
+  "students": [
+    {
+      "id": 0,
+      "name": "Ava North",
+      "email": "ava.north@campusplan.example"
+    },
+    {
+      "id": 1,
+      "name": "Ben Okafor",
+      "email": "ben.okafor@campusplan.example"
+    },
+    {
+      "id": 2,
+      "name": "Chloe Park",
+      "email": "chloe.park@campusplan.example"
+    },
+    {
+      "id": 3,
+      "name": "Dev Rao",
+      "email": "dev.rao@campusplan.example"
+    },
+    {
+      "id": 4,
+      "name": "Eli Stone",
+      "email": "eli.stone@campusplan.example"
+    },
+    {
+      "id": 5,
+      "name": "Fay Turner",
+      "email": "fay.turner@campusplan.example"
+    }
+  ],
+  "rooms": [
+    {
+      "id": 1,
+      "name": "Fir Room 1",
+      "capacity": 6,
+      "features": [
+        "WHITEBOARD"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Pine Room 2",
+      "capacity": 5,
+      "features": [
+        "WHITEBOARD"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Ash Hall 3",
+      "capacity": 10,
+      "features": []
+    }
+  ],
+  "availability": [
+    {
+      "studentId": 0,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 1,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 2,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 3,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 4,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 5,
+      "intervals": [
+        {
+          "date": "2026-11-03",
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "plan": {
+        "title": "Project Meeting",
+        "invitees": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "windowStart": "2026-11-03",
+        "windowEnd": "2026-11-03",
+        "durationMinutes": 120,
+        "requiredFeatures": [
+          "WHITEBOARD"
+        ],
+        "minAttendance": 4
+      },
+      "status": "DRAFT",
+      "responses": {
+        "0": "PENDING",
+        "1": "PENDING",
+        "2": "PENDING",
+        "3": "PENDING",
+        "4": "PENDING",
+        "5": "PENDING"
+      },
+      "roomId": null,
+      "scheduled": null
+    }
+  ]
+}
