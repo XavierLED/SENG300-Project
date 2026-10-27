@@ -109,12 +109,10 @@ public class CampusPlanUI {
                 break;
             switch (userChoice) {
                 case 0:
-                    new StudentSearchMenu(StudentManager.getManager().searchName(""))
-                            .search("Search available students: ", "Invalid student choice");
+                    chooseStudent("Search available students: ");
                     break;
-                case 1:
-                    Student student = new StudentSearchMenu(StudentManager.getManager().searchName(""))
-                            .search("Search available students: ", "Invalid student choice");
+                case 1: {
+                    Student student = chooseStudent("Search available students: ");
                     if (student == null)
                         break;
                     int choice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
@@ -125,36 +123,45 @@ public class CampusPlanUI {
                     try {
                         switch (choice) {
                             case 0:
-                                StudentManager.getManager().editName(student, ConsoleUtil
-                                        .readString("Please enter a name: ", "Invalid name provided", null, false));
+                                app.students().editName(student, ConsoleUtil.readString("Please enter a name: ", "Invalid name provided", null, true));
+                                ConsoleUtil.waitForInput("Updated: " + student);
                                 break;
                             case 1:
-                                StudentManager.getManager().editEmail(student, ConsoleUtil
-                                        .readString("Please enter a email: ", "Invalid email provided", null, false));
+                                app.students().editEmail(student, ConsoleUtil.readString("Please enter an email: ", "Invalid email provided", null, true));
+                                ConsoleUtil.waitForInput("Updated: " + student);
                                 break;
                             default:
                                 break;
                         }
-                    } catch (RuntimeException error) {
-                        ConsoleUtil.waitForInput(error.getMessage());
-                    }
-                    break;
-                case 2:
-                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.",
-                            null, false);
-                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.",
-                            null, false);
-                    try {
-                        StudentManager.getManager().createStudent(name, email);
-                        ConsoleUtil.waitForInput("Successfully created new student.");
                     } catch (RuntimeException e) {
                         ConsoleUtil.waitForInput(e.getMessage());
                     }
                     break;
+                }
+                case 2: {
+                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.", null, false);
+                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.", null, false);
+                    try {
+                        Student created = app.students().createStudent(name, email);
+                        ConsoleUtil.waitForInput("Successfully created new student: " + created);
+                    } catch (RuntimeException e) {
+                        ConsoleUtil.waitForInput(e.getMessage());
+                    }
+                    break;
+                }
                 default:
                     break;
             }
         }
+    }
+    
+    /*
+     * Lets user search and pick a student, cleans up the code a bit to have this separated
+     * @param prompt, the message shown above search box
+     * @return the chosen student (or null if exited)
+     */
+    private Student chooseStudent(String prompt) {
+    	return new StudentSearchMenu(app.students().getAll()).search(prompt, "Invalid student choice");
     }
 
     /**
