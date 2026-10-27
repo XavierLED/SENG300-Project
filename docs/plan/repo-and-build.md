@@ -7,6 +7,7 @@
 - **CI:** not used (optional in the brief)
 
 ## Still to fix before the P1 release
+
 - `pom.xml` targets Java 17, but the brief requires Java 21
 - Add the Maven Wrapper (`mvnw`), so the build runs from a clean clone (NFR-01)
 - Remove `SanityTest.failTest()`. It always fails, so `mvn package` stops
