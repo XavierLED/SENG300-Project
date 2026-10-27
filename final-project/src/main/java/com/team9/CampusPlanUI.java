@@ -4,9 +4,11 @@ import java.io.InvalidClassException;
 import java.util.Arrays;
 
 import com.team9.room.RoomCatalogue;
+import com.team9.student.Student;
 import com.team9.student.StudentManager;
 import com.team9.time.AvailabilityManager;
 import com.team9.ui.ConsoleUtil;
+import com.team9.ui.StudentSearchMenu;
 
 /**
  * Singleton class that runs and manages are menu
@@ -16,53 +18,117 @@ public class CampusPlanUI {
     private static boolean initialized = false;
     private RoomCatalogue roomCatalogue;
     private StudentManager studentManager;
+
     /**
      * The constructor for the campus plan UI
      * <ADD the other dependencies for other functionalities>
-     * @param catalogue The room catalogue
+     * 
+     * @param catalogue      The room catalogue
      * @param studentManager The student manager
      */
-    CampusPlanUI(RoomCatalogue catalogue, StudentManager studentManager){
+    CampusPlanUI(RoomCatalogue catalogue, StudentManager studentManager) {
         // If we have alreayd initialized the UI, throw an error
-        if(initialized) throw new IllegalAccessError("Cannot initialize multiple CampusUI classes.");
+        if (initialized)
+            throw new IllegalAccessError("Cannot initialize multiple CampusUI classes.");
     }
-    private record MenuChoice(String name, Runnable function){}; 
+
+    private record MenuChoice(String name, Runnable function) {
+    };
+
     /**
      * Runs the UI loop.
      */
-    public void run(){
-        for(;;){
+    public void run() {
+        for (;;) {
             // The menu choices and where they go.
             MenuChoice[] menuChoices = {
-                new MenuChoice("Manage Students", this::studentMenu),
-                new MenuChoice("Manage Rooms", this::roomsMenu),
-                new MenuChoice("Manage Events", this::eventMenu),
-                new MenuChoice("Manage Availablility", this::availabilityMenu),
-                new MenuChoice("Load Data", this::loadMenu),
+                    new MenuChoice("Manage Students", this::studentMenu),
+                    new MenuChoice("Manage Rooms", this::roomsMenu),
+                    new MenuChoice("Manage Events", this::eventMenu),
+                    new MenuChoice("Manage Availablility", this::availabilityMenu),
+                    new MenuChoice("Load Data", this::loadMenu),
             };
             // Gets the user choice for the initial menu
-            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.", Arrays.asList(menuChoices).stream().map((choice)->choice.name).toArray(String[]::new));
+            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
+                    Arrays.asList(menuChoices).stream().map((choice) -> choice.name).toArray(String[]::new));
             // If the choice is -1 return.
-            if(userChoice == -1) break;
+            if (userChoice == -1)
+                break;
             // Otherwise select and run the runnable function
             menuChoices[userChoice].function.run();
         }
         System.out.println("Thank you for using CampusPlan.");
     }
-    private void studentMenu(){
-        System.out.println("HELLO");
-        ConsoleUtil.waitForInput("Accessed student menu");
+
+    /**
+     * The student menu for editing/creating/searching students
+     */
+    private void studentMenu() {
+        for (;;) {
+            System.out.println("Welcome to the student menu.");
+            String[] choices = {
+                    "View Students",
+                    "Edit Students",
+                    "Create Student",
+            };
+            // Gets the user choice for the initial menu
+            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
+                    choices);
+            // If the choice is -1 return.
+            if (userChoice == -1)
+                break;
+            switch (userChoice) {
+                case 0:
+                    new StudentSearchMenu(StudentManager.getManager().searchName(""))
+                            .search("Search available students: ", "Invalid student choice");
+                    break;
+                case 1:
+                    Student student = new StudentSearchMenu(StudentManager.getManager().searchName(""))
+                            .search("Search available students: ", "Invalid student choice");
+                    if (student == null)
+                        break;
+                    int choice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
+                            new String[] {
+                                    "Edit Name",
+                                    "Edit Email"
+                            });
+                    try {
+                        switch (choice) {
+                            case 0:
+                                StudentManager.getManager().editName(student, ConsoleUtil.readString("Please enter a name: ", "Invalid name provided", null, false));
+                                break;
+                            case 1:
+                                StudentManager.getManager().editEmail(student, ConsoleUtil.readString("Please enter a email: ", "Invalid email provided", null, false));
+                                break; 
+                            default:
+                                break;
+                        }
+                    } catch (RuntimeException error) {
+                        ConsoleUtil.waitForInput(error.getMessage());
+                    }
+                    break;
+                case 2:
+                    
+                    break;
+                default:
+                    break;
+            }
+        }
     }
-    private void roomsMenu(){
+
+    private void roomsMenu() {
 
     }
-    private void eventMenu(){
+
+    private void eventMenu() {
 
     }
-    private void availabilityMenu(){
+
+    private void availabilityMenu() {
 
     }
-    private void loadMenu(){
+
+    private void loadMenu() {
 
     }
 }
