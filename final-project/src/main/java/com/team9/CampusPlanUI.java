@@ -172,7 +172,60 @@ public class CampusPlanUI {
      * Has filtering option
      */
     private void roomsMenu() {
-
+    	for (;;) {
+    		System.out.println("Welcome to the room menu.");
+    		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
+    				"View all rooms",
+    				"Filter rooms by capacity and features",
+    				"Search rooms by name or capacity"
+    			});
+    		if (userChoice == -1) {
+    			break;
+    		}
+    		
+    		switch (userChoice) {
+    			case 0:
+    				showRooms(app.rooms().getAll());
+    				break;
+    			case 1:
+    				int minCapacity = ConsoleUtil.readInt("Minimum capacity (1-100): ", "Please enter a whole number in that range", 1, 100);
+    				Set<RoomFeature> required = chooseFeatures("Require");
+    				showRooms(app.rooms().filter(minCapacity, required));
+    				break;
+    			case 2:
+    				new RoomSearchMenu(app.rooms().getAll()).search("Search rooms: ", "Invalid room choice");
+    				break;
+    			default:
+    				break;
+    		}
+    	}
+    }
+    
+    /**
+     * Shows a list of rooms, or says none match
+     * @param rooms, the rooms to show
+     */
+    private void showRooms(List<Room> rooms) {
+    	if (rooms.isEmpty()) {
+    		ConsoleUtil.waitForInput("No rooms match.");
+    		return;
+    	}
+    	ConsoleUtil.waitForInput(rooms.stream().map(Room::toString).collect(Collectors.joining("\n")));
+    }
+    
+    /**
+     * Asks yes/no for every room feature
+     * @param s, the word used in question 
+     * @return the features user agreed to
+     */
+    private Set<RoomFeature> chooseFeatures(String s) {
+    	Set<RoomFeature> chosen = EnumSet.noneOf(RoomFeature.class);
+    	
+    	for (RoomFeature feature : RoomFeature.values()) {
+    		if (ConsoleUtil.getConfirmation(s + " " + feature + "? (yes/no): "))
+    			chosen.add(feature);
+    	}
+    	return chosen;
     }
 
     /**
