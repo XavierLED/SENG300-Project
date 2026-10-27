@@ -191,4 +191,36 @@ public class CampusPlanUI {
     private void dataMenu() {
 
     }
+    
+    /**
+     * Saves everything and tells result
+     */
+    private void save() {
+    	try {
+    		app.save();
+    		ConsoleUtil.waitForInput("Data saved");
+    	} catch (StorageException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+    
+    /**
+     * Loads a sample data file into the empty app. It's not saved until use chooses to
+     * @param seed, sample data to load
+     */
+    private void loadSeed(SeedOption seed) {
+    	if (!app.isEmpty()) {
+    		ConsoleUtil.waitForInput("Sample data can only be loaded into an empty application.\n"
+    				+ "To start over, move or delete the data file (data/campusplan.json) and restart.");
+    		return;
+    	}
+    	
+    	Path file = seedFolder.resolve(seed.fileName());
+    	try {
+    		app.loadSeed(new JsonFileDataStore(file));
+    		ConsoleUtil.waitForInput("Loaded " + file + ".\nChoose \"Save Data Now\" to keep it.");
+    	} catch (StorageException e) {
+    		ConsoleUtil.waitForInput("Could not load " + file + ": " + e.getMessage());
+    	}
+    }
 }
