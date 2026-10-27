@@ -404,9 +404,49 @@ public class CampusPlanUI {
      * This will be able to edit and set a manager for this
      */
     private void availabilityMenu() {
-
+    	Student student = chooseStudent("Select a student to manage availablity: ");
+    	if (student == null)
+    		return;
+    	
+    	for (;;) {
+    		int userChoice = ConsoleUtil.readChoice("Availability for " + student.getName() + ":", "Invalid choice, try again", new String[] {
+    				"View availability",
+    				"Add available time",
+    				"Remove available time"
+    			});
+    		if (userChoice == -1)
+    			break;
+    		try {
+    			switch (userChoice) {
+    				case 0:
+    					List<TimeInterval> intervals = app.availability().get(student.getID()).intervals();
+    					ConsoleUtil.waitForInput(intervals.isEmpty() 
+    							? student.getName() + " has no availability recorded, so is unavailable at all times." 
+    							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining("\n")));
+    					break;
+    				case 1:
+    					app.availability().addInterval(student.getID(), readInterval());
+    					ConsoleUtil.waitForInput("Availability added.");
+    					break;
+    				case 2:
+    					app.availability().removeInterval(student.getID(), readInterval());
+    					ConsoleUtil.waitForInput("Availability removed.");
+    					break;
+    				default:
+    					break;
+    			}
+    		} catch (IllegalArgumentException e) {
+    			//Includes invalid intervals (like not on a 30min boundary)
+    			ConsoleUtil.waitForInput(e.getMessage());
+    		}
+    	}
     }
     
+    /**
+     * Reads a date, start/end time. TimeInterval validaes them when it is created
+     * @return the interval
+     * @throws IllegalArgumentException if the interval breaks the interval rules
+     */
     private TimeInterval readInterval() {
     	LocalDate date = readDate("Date");
     	LocalTime start = readTime("Start time");
