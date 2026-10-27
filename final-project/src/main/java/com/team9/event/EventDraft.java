@@ -1,0 +1,53 @@
+package com.team9.event;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import com.team9.room.RoomFeature;
+
+/**
+ * Checks if the input values of the function are all viable values for an event
+ * EventDraft
+ * @param title the the title of the event
+ * @param invitees the IDs of the invited students
+ * @param windowStart the first time the event may happen on
+ * @param windowEnd the last time the event may happen on
+ * @param durationMinutes total time the event will last
+ * @param requiredFeatures features the room must have
+ * @param minAttendance the least number of people that must be able to show up
+ * @throws IllegalArgumentException if input values are not viable for an event
+ */
+
+public record EventDraft(String title, List<Integer> invitees, LocalDate windowStart, LocalDate windowEnd, int durationMinutes, Set<RoomFeature> requiredFeatures, int minAttendance) {
+    public EventDraft {
+        if (title == null || invitees == null || windowStart == null || windowEnd == null || requiredFeatures == null) {
+            throw new IllegalArgumentException("Missing a required field");
+        }
+        title = title.trim();
+        if (title.isEmpty() || title.length() > 100){
+            throw new IllegalArgumentException("Title is not 1-100 characters");
+        }
+        Set<Integer> inviteesHash = new HashSet<>(invitees);
+        if (inviteesHash.size() != invitees.size()){
+            throw new IllegalArgumentException("Invitees must be distinct");
+        }
+        if (invitees.size() < 2 || invitees.size() > 20){
+            throw new IllegalArgumentException("Invite 2-20 students");
+        }
+        if (windowEnd.isBefore(windowStart) || ChronoUnit.DAYS.between(windowStart, windowEnd) + 1 > 7) {
+            throw new IllegalArgumentException("Date window must be 1-7 consecutive days");
+        }
+        if (durationMinutes < 30 || durationMinutes > 180 || durationMinutes % 30 != 0) {
+            throw new IllegalArgumentException("Duration must be 30-180 minutes in 30-minute steps");
+        }
+        if (minAttendance < 2 || minAttendance > invitees.size()) {
+            throw new IllegalArgumentException("Minimum attendance must be 2 to the invitee count");
+        }
+        invitees = List.copyOf(invitees);
+        requiredFeatures = requiredFeatures.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(requiredFeatures));
+    }
+}
