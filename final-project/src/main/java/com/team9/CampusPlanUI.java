@@ -95,11 +95,13 @@ public class CampusPlanUI {
                     try {
                         switch (choice) {
                             case 0:
-                                StudentManager.getManager().editName(student, ConsoleUtil.readString("Please enter a name: ", "Invalid name provided", null, false));
+                                StudentManager.getManager().editName(student, ConsoleUtil
+                                        .readString("Please enter a name: ", "Invalid name provided", null, false));
                                 break;
                             case 1:
-                                StudentManager.getManager().editEmail(student, ConsoleUtil.readString("Please enter a email: ", "Invalid email provided", null, false));
-                                break; 
+                                StudentManager.getManager().editEmail(student, ConsoleUtil
+                                        .readString("Please enter a email: ", "Invalid email provided", null, false));
+                                break;
                             default:
                                 break;
                         }
@@ -108,12 +110,14 @@ public class CampusPlanUI {
                     }
                     break;
                 case 2:
-                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.", null, false);
-                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.", null, false);
-                    try{
+                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.",
+                            null, false);
+                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.",
+                            null, false);
+                    try {
                         StudentManager.getManager().createStudent(name, email);
                         ConsoleUtil.waitForInput("Successfully created new student.");
-                    }catch(RuntimeException e){
+                    } catch (RuntimeException e) {
                         ConsoleUtil.waitForInput(e.getMessage());
                     }
                     break;
@@ -123,18 +127,37 @@ public class CampusPlanUI {
         }
     }
 
+    /**
+     * The runnable function for the room menu
+     * This has the following options to search by name + capacity
+     * Also filters by required features.
+     * Displays all the rooms
+     * Has filtering option
+     */
     private void roomsMenu() {
 
     }
 
+    /**
+     * Allows the ability to create, edit, and view draft events and planning
+     * constraints
+     * View available events as well.
+     */
     private void eventMenu() {
 
     }
 
+    /**
+     * Seperate menu to manage the availability of individual students
+     * This will be able to edit and set a manager for this
+     */
     private void availabilityMenu() {
 
     }
 
+    /**
+     * Loads data from a source file for rooms and students
+     */
     private void loadMenu() {
 
     }
