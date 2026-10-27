@@ -3,7 +3,6 @@ package com.team9.event;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 
 import com.team9.room.Room;
 import com.team9.time.TimeInterval;
@@ -18,6 +17,7 @@ public class Event {
     private final int id;
     private EventDraft plan;
     private EventStatus status = EventStatus.DRAFT;
+    //Attendance response only, student availability is held in StudentAvailability
     private Map<Integer, Response> responses;
     // Only set once the event is scheduled (P2)
     private Room room;
@@ -83,6 +83,21 @@ public class Event {
     void replacePlan(EventDraft newPlan) {
         this.plan = newPlan;
         this.responses = pendingFor(newPlan);
+    }
+    
+    /**
+     * Sets the saved stae ofa this event when it loaded from storage
+     * @param status, the saved status
+     * @param responses, the saved responses. Already checked to cover exactly the invitees
+     * @param room, the saved room (or null if none)
+     * @param scheduled, the saved date/time (or null)
+     */
+    void restore(EventStatus status, Map<Integer, Response> responses, Room room, TimeInterval scheduled) {
+    	this.status = status;
+    	//Copy so later changes to the caller's map can't change this event
+    	this.responses = new LinkedHashMap<>(responses);
+    	this.room = room;
+    	this.scheduled = scheduled;
     }
 
     /** Implements hashcode via ID */
