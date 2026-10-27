@@ -407,9 +407,43 @@ public class CampusPlanUI {
 
     }
     
+    private TimeInterval readInterval() {
+    	LocalDate date = readDate("Date");
+    	LocalTime start = readTime("Start time");
+    	LocalTime end = readTime("End time");
+    	return new TimeInterval(date, start, end);
+    }
+    
+    /**
+     * Keeps asking until user inputs vlaid date
+     * @param label, what the date is for
+     * @return date
+     */
     private LocalDate readDate(String label) {
-		return null;
-    	
+		for (;;) {
+			String text = ConsoleUtil.readString(label + " (yyyy-mm-dd): ", "Invalid input", null, false);
+			try {
+				return LocalDate.parse(text);
+			} catch (IllegalArgumentException e) {
+				System.out.println("Please enter a date in format stated.");
+			}
+		}
+    }
+    
+    /**
+     * Keeps asking until user inputs valid time
+     * @param label, what the time is for
+     * @return time
+     */
+    private LocalTime readTime(String label) {
+    	for (;;) {
+    		String text = ConsoleUtil.readString(label + " (hh:mm, 24-hour): ", "Invalid input.", null, false);
+    		try {
+    			return LocalTime.parse(text);
+    		} catch (IllegalArgumentException e) {
+    			System.out.println("Please enter a time in format stated.");
+    		}
+    	}
     }
 
     //--------------------------------------------DATA STUFF--------------------------------------------------
