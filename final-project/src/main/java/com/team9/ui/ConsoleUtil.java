@@ -1,5 +1,4 @@
 package com.team9.ui;
-
 /**
  * Copyright Mon, 20 Apr 26 03:25:46 +0000 Oliver Debliek and Christopher Ressl [T12].
  * All rights reserved.
@@ -12,7 +11,7 @@ import java.util.Set;
 
 public class ConsoleUtil {
 	
-	public static Scanner inputScanner = new Scanner(System.in);
+	private static Scanner inputScanner = new Scanner(System.in);
 	
 	/**
 	 * Reads in user input from the console until a valid integer within the range 
@@ -177,9 +176,17 @@ public class ConsoleUtil {
 	 * @param initMsg The initial message to print to the console prior to waiting for user input. 
 	 */
 	public static void waitForInput(String initMsg) {
-		System.out.println(initMsg);
+		System.out.println(initMsg + "\n Press [Enter] to continue.");
 		inputScanner.nextLine();
 		System.out.println();
+	}
+	public static Integer tryParseInt()
+	/**
+	 * Tests the console utility function
+	 * @param args
+	 */
+	public static void main(String[] args) {
+		
 	}
 	
 }
