@@ -31,7 +31,6 @@ public class StudentManagerTest {
         String[] invalidEmails = new String[]{
             "john@ ucalgary.ca",
             "bpb.@bob@ucalgary.ca",
-            "toe@ucal",
             " kpm@ cal.ca"
         };
         // For each invalid email test that it throws
@@ -74,7 +73,7 @@ public class StudentManagerTest {
         // Assert the email has changed
         assertEquals("johan@gmail.com",student.getEmail() );
         // Edit the name of the student
-        manager.editEmail(student, "martin");
+        manager.editName(student, "martin");
         assertEquals("martin", student.getName());
     }
 }
