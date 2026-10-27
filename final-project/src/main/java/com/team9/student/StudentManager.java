@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.Comparator;
+
 /**
  * Singleton class to manage, create, and edit students for CampusPlan
  * StudentManager
@@ -49,6 +51,7 @@ public class StudentManager {
      * @throws IllegalArgumentException if the supplied arguments are invalid
      */
     private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
+    	if (students.containsKey(id)) throw new IllegalArgumentException("Duplicate student ID: " + id);
         // Trim both name and email
         name = name.trim();
         email = email.trim();
@@ -126,6 +129,14 @@ public class StudentManager {
             Predicate<Student> filter) {
                 // Simply stream our students and apply to filter exactly
                 return students.values().stream().filter(filter).toList();
+    }
+    
+    /**
+     * Get every student ordered by ID, used when saving
+     * @return
+     */
+    public List<Student> getAll() {
+    	return students.values().stream().sorted(Comparator.comparingInt(Student::getID)).toList();
     }
 
     /**
