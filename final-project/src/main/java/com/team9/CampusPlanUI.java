@@ -40,10 +40,12 @@ public class CampusPlanUI {
 
     /**
      * The constructor for the campus plan UI
-     * <ADD the other dependencies for other functionalities>
      * 
-     * @param catalogue      The room catalogue
-     * @param studentManager The student manager
+     * @param app, the application which owns the managers and storage
+     * @param seedFolder, the folder directory holding sample-data files
+     * @throws IllegalStateException if UI has been created already
+     * @throws IllegalArgumentException if an arg is null
+     * 
      */
     CampusPlanUI(CampusPlanApp app, Path seedFolder) {
         // If we have alreayd initialized the UI, throw an error
@@ -67,25 +69,25 @@ public class CampusPlanUI {
      * Runs the UI loop.
      */
     public void run() {
+        // The menu choices and where they go.
+        MenuChoice[] menuChoices = {
+        		new MenuChoice("Manage Students", this::studentMenu),
+                new MenuChoice("Manage Rooms", this::roomsMenu),
+                new MenuChoice("Manage Events", this::eventMenu),
+                new MenuChoice("Manage Availablility", this::availabilityMenu),
+                new MenuChoice("Load Data", this::dataMenu),
+        };
+        String[] names = Arrays.stream(menuChoices).map(MenuChoice::name).toArray(String[]::new);
         for (;;) {
-            // The menu choices and where they go.
-            MenuChoice[] menuChoices = {
-                    new MenuChoice("Manage Students", this::studentMenu),
-                    new MenuChoice("Manage Rooms", this::roomsMenu),
-                    new MenuChoice("Manage Events", this::eventMenu),
-                    new MenuChoice("Manage Availablility", this::availabilityMenu),
-                    new MenuChoice("Load Data", this::loadMenu),
-            };
-            // Gets the user choice for the initial menu
-            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.",
-                    Arrays.asList(menuChoices).stream().map((choice) -> choice.name).toArray(String[]::new));
-            // If the choice is -1 return.
-            if (userChoice == -1)
-                break;
-            // Otherwise select and run the runnable function
-            menuChoices[userChoice].function.run();
+        	//Gets user choice
+        	int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again.", names);
+        	if (userChoice == -1) break;
+        	menuChoices[userChoice].function().run();
         }
-        System.out.println("Thank you for using CampusPlan.");
+        //Give user a chance to save their work
+        if (ConsoleUtil.getConfirmation("Save changes before exiting? (yes/no): ")) 
+        	save();	//TODO IMPLEMENT!!!
+        System.out.println("Thank you for using CampusPlan!");
     }
 
     /**
@@ -186,7 +188,7 @@ public class CampusPlanUI {
     /**
      * Loads data from a source file for rooms and students
      */
-    private void loadMenu() {
+    private void dataMenu() {
 
     }
 }
