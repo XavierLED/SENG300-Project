@@ -1,6 +1,7 @@
 package com.team9;
 
 import java.io.InvalidClassException;
+import java.util.Arrays;
 
 import com.team9.room.RoomCatalogue;
 import com.team9.student.StudentManager;
@@ -40,15 +41,16 @@ public class CampusPlanUI {
                 new MenuChoice("Load Data", this::loadMenu),
             };
             // Gets the user choice for the initial menu
-            int userChoice = ConsoleUtil.readChoice(null, null, null);
+            int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Please try again.", Arrays.asList(menuChoices).stream().map((choice)->choice.name).toArray(String[]::new));
             // If the choice is -1 return.
             if(userChoice == -1) break;
             // Otherwise select and run the runnable function
-            menuChoices[userChoice].function();
+            menuChoices[userChoice].function.run();
         }
         System.out.println("Thank you for using CampusPlan.");
     }
     private void studentMenu(){
+        System.out.println("HELLO");
         ConsoleUtil.waitForInput("Accessed student menu");
     }
     private void roomsMenu(){
