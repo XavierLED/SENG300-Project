@@ -265,6 +265,40 @@ public class CampusPlanUI {
     	}
     }
     
+    /**
+     * Lets user search for an event and pick
+     * @return event or null if exited
+     */
+    private Event chooseEvent() {
+    	return new EventSearchMenu(app.events().getAll()).search("Search events by title or ID: ", "Invalid event choice");
+    }
+    
+    /**
+     * Creates a new draft event from user input
+     */
+    private void createDraft() {
+    	EventDraft plan = readPlan();
+    	if (plan == null)
+    		return;
+    	try {
+    		Event event = app.events().createDraft(plan);
+    		ConsoleUtil.waitForInput("Created draft event: \n" + event);
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+    
+    private void editDraft() {
+    	
+    }
+    
+    private EventDraft readPlan() {
+    	
+    }
+    
+    private String describe(Event event) {
+    	
+    }
     //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
     /**
      * Seperate menu to manage the availability of individual students
