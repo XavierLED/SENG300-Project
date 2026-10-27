@@ -86,10 +86,12 @@ public class CampusPlanUI {
         }
         //Give user a chance to save their work
         if (ConsoleUtil.getConfirmation("Save changes before exiting? (yes/no): ")) 
-        	save();	//TODO IMPLEMENT!!!
+        	save();
         System.out.println("Thank you for using CampusPlan!");
     }
 
+    
+    //--------------------------------------------STUDENTS MENU--------------------------------------------------
     /**
      * The student menu for editing/creating/searching students
      */
@@ -164,6 +166,7 @@ public class CampusPlanUI {
     	return new StudentSearchMenu(app.students().getAll()).search(prompt, "Invalid student choice");
     }
 
+    //--------------------------------------------ROOMS MENU--------------------------------------------------
     /**
      * The runnable function for the room menu
      * This has the following options to search by name + capacity
@@ -227,16 +230,42 @@ public class CampusPlanUI {
     	}
     	return chosen;
     }
-
+    
+    //--------------------------------------------EVENTS MENU--------------------------------------------------
     /**
      * Allows the ability to create, edit, and view draft events and planning
      * constraints
      * View available events as well.
      */
     private void eventMenu() {
-
+    	for (;;) {
+    		System.out.println("Welcome to the event menu.");
+    		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
+    				"View events",
+    				"Create draft event",
+    				"Edit draft event"
+    			});
+    		if (userChoice == -1)
+    			break;
+    		switch (userChoice) {
+    			case 0:
+    				Event event = chooseEvent();
+    				if (event != null)
+    					ConsoleUtil.waitForInput(describe(event));
+    				break;
+    			case 1:
+    				createDraft();
+    				break;
+    			case 2:
+    				editDraft();
+    				break;
+    			default:
+    				break;
+    		}
+    	}
     }
-
+    
+    //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
     /**
      * Seperate menu to manage the availability of individual students
      * This will be able to edit and set a manager for this
@@ -245,6 +274,7 @@ public class CampusPlanUI {
 
     }
 
+    //--------------------------------------------DATA STUFF--------------------------------------------------
     /**
      * Loads data from a source file for rooms and students
      */
