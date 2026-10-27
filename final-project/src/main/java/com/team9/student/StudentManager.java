@@ -191,21 +191,28 @@ public class StudentManager {
 
     /**
      * Imports students from the supplied list of student records
-     * @param students the list of student records to import, expected as a Map<String, String> where each key matches the values of 
+     * @param records, the list of student records to import, expected as a Map<String, String> where each key matches the values of 
      * @throws IllegalArgumentException if the supplied records are invalid
      * @return A list of the newly added students
      */
-    public List<Student> importStudents(List<Map<String, String>> students) throws IllegalArgumentException {
+    public List<Student> importStudents(List<Map<String, String>> records) throws IllegalArgumentException {
+        //Remember current state so a failure part-way leaves nothing behind
+    	HashMap<Integer, Student> backup = new HashMap<>(this.students);
+        int seedBackup = this.seedID;
         List<Student> newStudents = new ArrayList<>();
-        // Iterate over each potential student
-        for(Map<String,String> student : students){
-            // Check for key existence
-            for(String key : new String[] {"id", "name", "email"}){
-                // Check if the key exists for each student
-                if(student.get(key) == null) throw new IllegalArgumentException("Expected key in student: " + key);
-            }
-            // Attempt to create the student with each key
-            newStudents.add(createStudent(Integer.parseInt(student.get("id")), student.get("name"),student.get("email")));
+        
+        try {
+        	for (Map<String, String> record : records) {
+        		for (String key : new String[] {"id", "name", "email"}) {
+        			if (record.get(key) == null) throw new IllegalArgumentException("Expected key in student: " + key);
+        		}
+        		newStudents.add(createStudent(Integer.parseInt(record.get("id")), record.get("name"), record.get("email")));
+        	}
+        } catch (IllegalArgumentException e ) {
+        	this.students.clear();
+        	this.students.putAll(backup);
+        	this.seedID = seedBackup;
+        	throw e;
         }
         return newStudents;
     }
