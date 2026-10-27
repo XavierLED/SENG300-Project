@@ -112,6 +112,7 @@ public class CampusPlanUI {
                     String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.", null, false);
                     try{
                         StudentManager.getManager().createStudent(name, email);
+                        ConsoleUtil.waitForInput("Successfully created new student.");
                     }catch(RuntimeException e){
                         ConsoleUtil.waitForInput(e.getMessage());
                     }
