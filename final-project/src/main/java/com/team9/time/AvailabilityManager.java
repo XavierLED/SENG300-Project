@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.IntPredicate;
 /**
  * Class to manage availability specific to a student
+ * AvailabilityManager
  */
 public class AvailabilityManager {
     private final IntPredicate studentExists;
