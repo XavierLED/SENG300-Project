@@ -1,0 +1,539 @@
+{
+  "formatVersion": 1,
+  "students": [
+    {
+      "id": 0,
+      "name": "Aiden Brooks",
+      "email": "aiden.brooks@campusplan.example"
+    },
+    {
+      "id": 1,
+      "name": "Bianca Chen",
+      "email": "bianca.chen@campusplan.example"
+    },
+    {
+      "id": 2,
+      "name": "Carlos Diaz",
+      "email": "carlos.diaz@campusplan.example"
+    },
+    {
+      "id": 3,
+      "name": "Dana Evans",
+      "email": "dana.evans@campusplan.example"
+    },
+    {
+      "id": 4,
+      "name": "Elias Fraser",
+      "email": "elias.fraser@campusplan.example"
+    },
+    {
+      "id": 5,
+      "name": "Fatima Gill",
+      "email": "fatima.gill@campusplan.example"
+    },
+    {
+      "id": 6,
+      "name": "Gabriel Hart",
+      "email": "gabriel.hart@campusplan.example"
+    },
+    {
+      "id": 7,
+      "name": "Hana Ito",
+      "email": "hana.ito@campusplan.example"
+    },
+    {
+      "id": 8,
+      "name": "Isaac Jones",
+      "email": "isaac.jones@campusplan.example"
+    },
+    {
+      "id": 9,
+      "name": "Jada Khan",
+      "email": "jada.khan@campusplan.example"
+    },
+    {
+      "id": 10,
+      "name": "Kenji Lopez",
+      "email": "kenji.lopez@campusplan.example"
+    },
+    {
+      "id": 11,
+      "name": "Lena Moore",
+      "email": "lena.moore@campusplan.example"
+    }
+  ],
+  "rooms": [
+    {
+      "id": 1,
+      "name": "Maple Hall 101",
+      "capacity": 30,
+      "features": [
+        "WHITEBOARD",
+        "PROJECTOR",
+        "ACCESSIBLE"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Cedar Hall 204",
+      "capacity": 8,
+      "features": [
+        "WHITEBOARD"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Library Pod 3",
+      "capacity": 4,
+      "features": []
+    },
+    {
+      "id": 4,
+      "name": "Oak Lab 12",
+      "capacity": 20,
+      "features": [
+        "PROJECTOR",
+        "ACCESSIBLE"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Birch Studio",
+      "capacity": 12,
+      "features": [
+        "WHITEBOARD",
+        "PROJECTOR"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Willow Lounge",
+      "capacity": 6,
+      "features": [
+        "ACCESSIBLE"
+      ]
+    }
+  ],
+  "availability": [
+    {
+      "studentId": 0,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "09:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "13:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "09:00",
+          "end": "11:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "18:00",
+          "end": "21:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "10:00",
+          "end": "14:00"
+        }
+      ]
+    },
+    {
+      "studentId": 1,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "10:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "13:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "09:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-11-05",
+          "start": "12:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "12:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "studentId": 2,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "09:00",
+          "end": "11:00"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "14:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "10:00",
+          "end": "13:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "17:00",
+          "end": "21:30"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "13:00",
+          "end": "18:00"
+        }
+      ]
+    },
+    {
+      "studentId": 3,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "10:00",
+          "end": "12:30"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "13:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "08:00",
+          "end": "11:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "16:00",
+          "end": "21:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "14:00",
+          "end": "18:00"
+        }
+      ]
+    },
+    {
+      "studentId": 4,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "11:00",
+          "end": "14:00"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "14:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "09:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-11-05",
+          "start": "14:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "09:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 5,
+      "intervals": [
+        {
+          "date": "2026-11-02",
+          "start": "08:00",
+          "end": "10:00"
+        },
+        {
+          "date": "2026-11-03",
+          "start": "14:00",
+          "end": "17:30"
+        },
+        {
+          "date": "2026-11-04",
+          "start": "13:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "09:00",
+          "end": "12:00"
+        }
+      ]
+    },
+    {
+      "studentId": 6,
+      "intervals": [
+        {
+          "date": "2026-11-05",
+          "start": "13:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "10:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "10:00",
+          "end": "13:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "14:00",
+          "end": "20:00"
+        }
+      ]
+    },
+    {
+      "studentId": 7,
+      "intervals": [
+        {
+          "date": "2026-11-04",
+          "start": "15:00",
+          "end": "18:00"
+        },
+        {
+          "date": "2026-11-05",
+          "start": "13:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "12:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "14:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "studentId": 8,
+      "intervals": [
+        {
+          "date": "2026-11-05",
+          "start": "12:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "13:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "14:00",
+          "end": "21:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "15:00",
+          "end": "21:00"
+        }
+      ]
+    },
+    {
+      "studentId": 9,
+      "intervals": [
+        {
+          "date": "2026-11-05",
+          "start": "08:00",
+          "end": "12:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "14:00",
+          "end": "18:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "16:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "studentId": 10,
+      "intervals": [
+        {
+          "date": "2026-11-05",
+          "start": "13:30",
+          "end": "16:30"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "12:00",
+          "end": "16:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "18:00",
+          "end": "22:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "14:00",
+          "end": "18:00"
+        }
+      ]
+    },
+    {
+      "studentId": 11,
+      "intervals": [
+        {
+          "date": "2026-11-05",
+          "start": "14:00",
+          "end": "17:00"
+        },
+        {
+          "date": "2026-11-06",
+          "start": "13:00",
+          "end": "15:00"
+        },
+        {
+          "date": "2026-11-07",
+          "start": "16:00",
+          "end": "20:00"
+        },
+        {
+          "date": "2026-11-08",
+          "start": "13:00",
+          "end": "17:00"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "plan": {
+        "title": "Algorithms Study Group",
+        "invitees": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "windowStart": "2026-11-02",
+        "windowEnd": "2026-11-04",
+        "durationMinutes": 120,
+        "requiredFeatures": [
+          "WHITEBOARD"
+        ],
+        "minAttendance": 4
+      },
+      "status": "DRAFT",
+      "responses": {
+        "0": "PENDING",
+        "1": "PENDING",
+        "2": "PENDING",
+        "3": "PENDING",
+        "4": "PENDING",
+        "5": "PENDING"
+      },
+      "roomId": null,
+      "scheduled": null
+    },
+    {
+      "id": 2,
+      "plan": {
+        "title": "Intro to Git Workshop",
+        "invitees": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "windowStart": "2026-11-04",
+        "windowEnd": "2026-11-06",
+        "durationMinutes": 90,
+        "requiredFeatures": [
+          "PROJECTOR"
+        ],
+        "minAttendance": 3
+      },
+      "status": "SCHEDULED",
+      "responses": {
+        "6": "ACCEPTED",
+        "7": "ACCEPTED",
+        "8": "PENDING",
+        "9": "DECLINED",
+        "10": "PENDING",
+        "11": "ACCEPTED"
+      },
+      "roomId": 5,
+      "scheduled": {
+        "date": "2026-11-05",
+        "start": "14:00",
+        "end": "15:30"
+      }
+    },
+    {
+      "id": 3,
+      "plan": {
+        "title": "Board Game Night",
+        "invitees": [
+          2,
+          3,
+          6,
+          7,
+          8,
+          10
+        ],
+        "windowStart": "2026-11-06",
+        "windowEnd": "2026-11-08",
+        "durationMinutes": 180,
+        "requiredFeatures": [],
+        "minAttendance": 4
+      },
+      "status": "DRAFT",
+      "responses": {
+        "2": "PENDING",
+        "3": "PENDING",
+        "6": "PENDING",
+        "7": "PENDING",
+        "8": "PENDING",
+        "10": "PENDING"
+      },
+      "roomId": null,
+      "scheduled": null
+    }
+  ]
+}

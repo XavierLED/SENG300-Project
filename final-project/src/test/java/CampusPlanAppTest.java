@@ -72,7 +72,7 @@ public class CampusPlanAppTest {
         return new AppData(AppData.CURRENT_VERSION, List.of(), List.of(), List.of(), List.of());
     }
  
-    // ----------------------------------------------------------------- round trip
+    // -------------------------round trip----------------------------
  
     @Test
     void fullRoundTripThroughARealFilePreservesIdsAndState(@TempDir Path dir) throws Exception {
@@ -133,7 +133,7 @@ public class CampusPlanAppTest {
         assertEquals(8, reloaded.events().createDraft(plan(a, b)).getID());
     }
  
-    // ------------------------------------------------------------ missing / empty
+    // ---------------------------missing / empty--------------------------------- 
  
     @Test
     void loadWithNothingSavedReturnsFalseAndStaysEmpty(@TempDir Path dir) throws Exception {
@@ -149,7 +149,7 @@ public class CampusPlanAppTest {
         assertThrows(IllegalStateException.class, app::load);
     }
  
-    // ------------------------------------------------------------------- corrupt data
+    // ------------------------------corrupt data------------------------------------- 
  
     @Test
     void corruptFileBlocksSavingAndIsNeverOverwritten(@TempDir Path dir) throws Exception {
@@ -204,7 +204,7 @@ public class CampusPlanAppTest {
         assertTrue(app.isEmpty());
     }
  
-    // ------------------------------------------------------------------------- seed
+    // ----------------------------------seed--------------------------------------- 
  
     @Test
     void loadSeedFillsAnEmptyApplicationOnly() throws Exception {
