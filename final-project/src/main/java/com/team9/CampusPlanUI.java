@@ -313,6 +313,10 @@ public class CampusPlanUI {
     	}
     }
     
+    /**
+     * Reads every planning field for user, doesn't do any validation itself
+     * @return the plan, or null if user exited/values get rejected
+     */
     private EventDraft readPlan() {
     	String title = ConsoleUtil.readString("Event title: ", "Invalid title.", null, true);
     	List<Integer> invitees = chooseInvitees();
@@ -334,13 +338,65 @@ public class CampusPlanUI {
     	}
     }
     
+    /**
+     * Lets user pick 2-20 distinct invitees
+     * @return the invitee IDs, or null if exited with < 2
+     */
     private List<Integer> chooseInvitees() {
-    	return null;
-    	//TODO: implement
+    	List<Integer> chosen = new ArrayList<>();
+    	for(;;) {
+    		Student student = chooseStudent("Search for invitee number " + (chosen.size() + 1) + ": ");
+    		if (student == null) {
+    			//User left search
+    			if (chosen.size() >= 2)
+    				return chosen;
+    			ConsoleUtil.waitForInput("An event needs at least 2 invitees, so nothing was created.");
+    			return null;
+    		}
+    		
+    		if (chosen.contains(student.getID())) {
+    			ConsoleUtil.waitForInput(student.getName() + " is already invited!");
+    			continue;
+    		}
+    		
+    		chosen.add(student.getID());
+    		System.out.println("Invited so far: " + chosen.stream()
+    					.map(id -> app.students().getStudent(id.intValue()).getName())
+    					.collect(Collectors.joining(", ")));
+    		//Project maximum
+    		if (chosen.size() == 20)
+    			return chosen;
+    		if (chosen.size() >= 2 && !ConsoleUtil.getConfirmation("Add another invitee? (yes/no): "))
+    			return chosen;
+    	}
     }
     
+    /**
+     * Builds a human-readable description of an event, with invitee responses shown separately from availability
+     * @param event, the event to display
+     * @return the description
+     */
     private String describe(Event event) {
+    	EventDraft plan = event.getPlan();
+    	StringBuilder text = new StringBuilder();
+    	text.append(event).append('\n');
     	
+    	text.append("Window: ").append(plan.windowStart()).append(" to ").append(plan.windowEnd()).append('\n');
+    	text.append("Duration: ").append(plan.durationMinutes()).append(" minutes\n");
+    	text.append("Required Features: ").append(plan.requiredFeatures().isEmpty() ? "none" : plan.requiredFeatures()).append('\n');
+    	text.append("Minimum attendance: ").append(plan.minAttendance()).append('\n');
+    	
+    	event.getRoom().ifPresent(room -> text.append("Room: ").append(room.getName()).append('\n'));
+    	event.getScheduled().ifPresent(slot -> text.append("Scheduled: ").append(slot).append('\n'));
+    	
+    	text.append("Invitees and Reponses:");
+    	for (Map.Entry<Integer, Response> entry : event.getResponses().entrySet()) {
+    		int studentId = entry.getKey();
+    		Student student = app.students().getStudent(studentId);
+    		text.append("\n ").append(student == null ? "student " + studentId : student.getName()).append(" - ").append(entry.getValue());
+    	}
+    	
+    	return text.toString();
     }
     //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
     /**
@@ -352,6 +408,7 @@ public class CampusPlanUI {
     }
     
     private LocalDate readDate(String label) {
+		return null;
     	
     }
 
