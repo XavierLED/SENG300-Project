@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import com.team9.room.RoomFeature;
@@ -32,6 +33,9 @@ public record EventDraft(String title, List<Integer> invitees, LocalDate windowS
 	public EventDraft {
         if (title == null || invitees == null || windowStart == null || windowEnd == null || requiredFeatures == null) {
             throw new IllegalArgumentException("Missing a required field");
+        }
+        if (invitees.stream().anyMatch(Objects::isNull) || requiredFeatures.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Invitees and features cannot contain null");
         }
         title = title.trim();
         if (title.isEmpty() || title.length() > 100){
