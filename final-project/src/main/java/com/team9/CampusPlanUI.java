@@ -1,23 +1,42 @@
 package com.team9;
-
-import java.io.InvalidClassException;
+ 
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
-
-import com.team9.room.RoomCatalogue;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+ 
+import com.team9.app.CampusPlanApp;
+import com.team9.event.Event;
+import com.team9.event.EventDraft;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.room.Room;
+import com.team9.room.RoomFeature;
+import com.team9.storage.JsonFileDataStore;
+import com.team9.storage.StorageException;
 import com.team9.student.Student;
-import com.team9.student.StudentManager;
-import com.team9.time.AvailabilityManager;
+import com.team9.time.TimeInterval;
 import com.team9.ui.ConsoleUtil;
+import com.team9.ui.EventSearchMenu;
+import com.team9.ui.RoomSearchMenu;
 import com.team9.ui.StudentSearchMenu;
 
 /**
- * Singleton class that runs and manages are menu
+ * Singleton class that runs and manages the menu
+ * ONLY HANDLES INPUT OUTPUT, every rule and change goes through CampusPlanApp
  * CampusPlanUI
  */
 public class CampusPlanUI {
     private static boolean initialized = false;
-    private RoomCatalogue roomCatalogue;
-    private StudentManager studentManager;
+    private final CampusPlanApp app;
+    private final Path seedFolder;
 
     /**
      * The constructor for the campus plan UI
@@ -26,13 +45,22 @@ public class CampusPlanUI {
      * @param catalogue      The room catalogue
      * @param studentManager The student manager
      */
-    CampusPlanUI(RoomCatalogue catalogue, StudentManager studentManager) {
+    CampusPlanUI(CampusPlanApp app, Path seedFolder) {
         // If we have alreayd initialized the UI, throw an error
         if (initialized)
-            throw new IllegalAccessError("Cannot initialize multiple CampusUI classes.");
+            throw new IllegalStateException("Cannot initialize multiple CampusUI classes.");
+        if (app == null || seedFolder == null)
+        	throw new IllegalArgumentException("The app and seed folder are required");
+        
+        initialized = true;
+        this.app = app;
+        this.seedFolder = seedFolder;
     }
 
     private record MenuChoice(String name, Runnable function) {
+    };
+    
+    private record SeedOption(String name, String fileName) {
     };
 
     /**
