@@ -488,10 +488,31 @@ public class CampusPlanUI {
 
     //--------------------------------------------DATA STUFF--------------------------------------------------
     /**
-     * Loads data from a source file for rooms and students
+     * Saves the data, or loads data from a source file for rooms and students
      */
     private void dataMenu() {
-
+    	SeedOption[] seeds = {
+    			new SeedOption("Main sample data (12 students, 6 rooms, 3 events)", "seed-data.json"),
+    			new SeedOption("Scenario: a valid suggestion exists", "seed-suggestion.json"),
+    			new SeedOption("Scenario: no valid suggestion", "seed-no-suggestion.json"),
+    	};
+    	
+    	String[] choices = new String[seeds.length + 1];
+    	choices[0] = "Save data now";
+    	
+    	for (int i = 0; i < seeds.length; i++) {
+    		choices[i+1] = "Load sample data: " + seeds[i].name();
+    	}
+    	
+    	int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice. Try again", choices);
+    	if (userChoice == -1)
+    		return;
+    	if (userChoice == 0) {
+    		save();
+    		return;
+    	}
+    	
+    	loadSeed(seeds[userChoice - 1]);
     }
     
     /**
