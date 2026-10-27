@@ -108,7 +108,13 @@ public class CampusPlanUI {
                     }
                     break;
                 case 2:
-                    
+                    String name = ConsoleUtil.readString("Please enter the student name: ", "Invalid name provided.", null, false);
+                    String email = ConsoleUtil.readString("Please enter the student email", "Invalid email provided.", null, false);
+                    try{
+                        StudentManager.getManager().createStudent(name, email);
+                    }catch(RuntimeException e){
+                        ConsoleUtil.waitForInput(e.getMessage());
+                    }
                     break;
                 default:
                     break;
