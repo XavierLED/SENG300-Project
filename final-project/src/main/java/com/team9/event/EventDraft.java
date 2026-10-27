@@ -7,10 +7,13 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
 import com.team9.room.RoomFeature;
+import com.team9.time.OpeningHours;
 
 /**
- * Checks if the input values of the function are all viable values for an event
+ * The immutable, validated planning fields of an event
+ * Every instance is guaranteed valid due to constructor rejecting anything that breaks event rules
  * EventDraft
  * @param title the the title of the event
  * @param invitees the IDs of the invited students
@@ -19,11 +22,14 @@ import com.team9.room.RoomFeature;
  * @param durationMinutes total time the event will last
  * @param requiredFeatures features the room must have
  * @param minAttendance the least number of people that must be able to show up
- * @throws IllegalArgumentException if input values are not viable for an event
  */
-
 public record EventDraft(String title, List<Integer> invitees, LocalDate windowStart, LocalDate windowEnd, int durationMinutes, Set<RoomFeature> requiredFeatures, int minAttendance) {
-    public EventDraft {
+    
+	/**
+	 * Validates the fields and stores trimmed, defensively copied values
+	 * @throws IllegalArgumentException if any value is missing or not viable for an event
+	 */
+	public EventDraft {
         if (title == null || invitees == null || windowStart == null || windowEnd == null || requiredFeatures == null) {
             throw new IllegalArgumentException("Missing a required field");
         }
