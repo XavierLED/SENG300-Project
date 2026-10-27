@@ -1,0 +1,122 @@
+package com.team9.storage;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+ 
+import com.team9.event.EventDraft;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.room.RoomFeature;
+import com.team9.time.TimeInterval;
+
+/**
+ * An immutable snapshot of everything CampusPlan saves. This is exactly what the JSON file contains.
+ * The records hold plain data only (IDs instead of object references), so the storage layer never needs
+ * to know about StudentManager, RoomCatalogue or the other managers. CampusPlanApp converts between
+ * the managers and this snapshot.
+ * Every record validates that required values are present, so a damaged file fails loudly when it is read.
+ * AppData
+ * @param formatVersion the version of the file format, see CURRENT_VERSION
+ * @param students every student
+ * @param rooms every room
+ * @param availability the merged availability of each student that has any
+ * @param events every event, including scheduled and cancelled ones
+ */
+public record AppData(int formatVersion, List<StudentData> students, List<RoomData> rooms, List<AvailabilityData> availability, List<EventData> events) {
+	public static final int CURRENT_VERSION = 1;
+	
+    /**
+     * Checks that every section is present and has no empty entries, then stores unmodifiable copies
+     * @throws IllegalArgumentException if a section is missing or contains null
+     */
+	public AppData {
+		if (students == null || rooms == null || availability == null || events == null)
+			throw new IllegalArgumentException("The data is missing a section (students/rooms/availability/events");
+		
+		students = noNulls(students, "students");
+		rooms = noNulls(rooms, "rooms");
+		availability = noNulls(availability, "availability");
+		events = noNulls(events, "events");
+	}
+	
+    /**
+     * Copies a list after checking it has no null entries (List.copyOf alone would throw a NullPointerException)
+     * @param list the list to copy
+     * @param section the section name, used in the error message
+     * @return an unmodifiable copy
+     * @throws IllegalArgumentException if any entry is null
+     */
+	private static <T> List<T> noNulls(List<T> list, String section) {
+		for (T item : list) {
+			if (item == null) throw new IllegalArgumentException("The '" + section + "' section contains an empty entry");
+		}
+		return List.copyOf(list);
+	}
+	
+    /**
+     * A saved student
+     * @param id the student's ID
+     * @param name the student's name
+     * @param email the student's email, as entered
+     */
+	public record StudentData(int id, String name, String email) {
+		public StudentData {
+			if (name == null || email == null) 
+				throw new IllegalArgumentException("A student record is missing its name/email");
+		}
+	}
+	
+    /**
+     * A saved room
+     * @param id the room's ID
+     * @param name the room's name
+     * @param capacity the number of seats
+     * @param features the room's features, may be empty
+     */
+	public record RoomData(int id, String name, int capacity, List<RoomFeature> features) {
+		public RoomData {
+			if (name == null || features == null) 
+				throw new IllegalArgumentException("A room record is missing its name/features");
+			for (RoomFeature feature : features) {
+				if (feature == null) throw new IllegalArgumentException("A room record has an empty feature");
+			}
+			features = List.copyOf(features);
+		}
+	}
+	
+    /**
+     * A saved student availability
+     * @param studentId the student the intervals belong to
+     * @param intervals the student's intervals (validated by TimeInterval when read)
+     */
+	public record AvailabilityData(int studentId, List<TimeInterval> intervals) {
+		public AvailabilityData {
+			if (intervals == null)
+				throw new IllegalArgumentException("An availability record is missing its intervals");
+			for (TimeInterval interval : intervals) {
+				if (interval == null) throw new IllegalArgumentException("An availability record has an empty interval");
+			}
+			intervals = List.copyOf(intervals);
+		}
+	}
+	
+    /**
+     * A saved event
+     * @param id the event's ID
+     * @param plan the planning fields (validated by EventDraft when read)
+     * @param status DRAFT, SCHEDULED or CANCELLED
+     * @param responses each invitee's response, keyed by student ID
+     * @param roomId the reserved room's ID, null if there is none
+     * @param scheduled the scheduled date and time, null if there is none
+     */
+	public record EventData(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Integer roomId, TimeInterval scheduled) {
+		public EventData {
+			if (plan == null || status == null || responses == null)
+				throw new IllegalArgumentException("An event record is missing its plan/status/response");
+			//Copy in order so the saved file lists responses in invitee order
+			responses = Collections.unmodifiableMap(new LinkedHashMap<>(responses));
+		}
+	}
+}
