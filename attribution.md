@@ -1,9 +1,9 @@
-10/26/27 - I Christopher Ressl did not use AI for this iteration.
+10/27/26 - I Christopher Ressl did not use AI for this iteration.
 
-10/26/27 - I Xavier Bester did not use AI for this iteration.
+10/27/26 - I Xavier Bester did not use AI for this iteration.
 
 10/26/26 - I Tyler Wickenberg did not use AI for this iteration. 
 
 10/26/26 - I Dylan Bates did not use AI for this iteration
 
-10/26/26 - I Marut Gonggraikij did not use AI for this iteration.
+10/27/26 - Marut Gonggraikij used generative ChatGPT AI to create a final README.md instruction file on how to set up the repo.
