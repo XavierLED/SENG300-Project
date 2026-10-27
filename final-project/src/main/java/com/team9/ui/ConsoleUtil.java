@@ -180,7 +180,20 @@ public class ConsoleUtil {
 		inputScanner.nextLine();
 		System.out.println();
 	}
-	public static Integer tryParseInt()
+	/**
+	 * Trys to parse an integer
+	 * Returning null if it cannot be parsed
+	 * @param input The string to convert to an integer
+	 * @return null if invalid otherwise the integer
+	 */
+	public static Integer tryParseInt(String input){
+		try{
+			Integer result = Integer.parseInt(input);
+			return result;
+		}catch(NumberFormatException exception){
+			 return null;
+		}
+	}
 	/**
 	 * Tests the console utility function
 	 * @param args

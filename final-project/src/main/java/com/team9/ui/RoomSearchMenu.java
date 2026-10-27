@@ -17,12 +17,12 @@ public class RoomSearchMenu extends SearchMenu<Room>{
         super(input);
     }
     /**    (non-Javadoc)
-     * Filter the student by both name and email
+     * Filter the room by name and capacity
      * @see com.team9.ui.SearchMenu#filter(java.lang.Object, java.lang.String)
      */
     @Override
     protected boolean filter(Room object, String input) {
-        return object.getName().startsWith(input.toLowerCase().trim()) | (input.pa)
+        return object.getName().startsWith(input.toLowerCase().trim()) | (Integer.toString(object.getCapacity()).startsWith(input));
     }
 
 }
