@@ -1,7 +1,9 @@
 package com.team9.time;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.IntPredicate;
 /**
  * Class to manage availability specific to a student
@@ -52,5 +54,25 @@ public class AvailabilityManager {
      */
     public void removeInterval(int studentId, TimeInterval interval) {
         byStudent.put(studentId, get(studentId).minus(interval));
+    }
+    
+    /**
+     * Gets the stored availability of every student which has one. Used when saving
+     * @return an unmodifiable map from student ID to availability, ordered by ID
+     */
+    public Map<Integer, StudentAvailability> getAll() {
+    	return Collections.unmodifiableMap(new TreeMap<>(byStudent));
+    }
+    
+    /**
+     * Sets a student's availability exactly as it was saved, used by loading functions
+     * @param studentId, the id of student
+     * @param availability, the saved availability
+     * @throws IllegalArgumentException if student is unknown or availability is null
+     */
+    public void restore(int studentId, StudentAvailability availability) {
+    	requireStudent(studentId);
+    	if (availability == null) throw new IllegalArgumentException("Availability must not be null");
+    	byStudent.put(studentId, availability);
     }
 }
