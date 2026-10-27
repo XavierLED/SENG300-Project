@@ -11,13 +11,25 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 
 import com.team9.event.EventManager;
+import com.team9.room.Room;
 import com.team9.room.RoomCatalogue;
+import com.team9.room.RoomFeature;
 import com.team9.storage.AppData;
+import com.team9.storage.AppData.AvailabilityData;
+import com.team9.storage.AppData.EventData;
+import com.team9.storage.AppData.RoomData;
+import com.team9.storage.AppData.StudentData;
 import com.team9.storage.DataStore;
 import com.team9.storage.StorageException;
 import com.team9.student.StudentManager;
 import com.team9.time.AvailabilityManager;
+import com.team9.time.StudentAvailability;
 
+/**
+ * The application-operations layer: owns the managers and the DataStore and connects them.
+ * The CLI talks to this class, never to the DataStore, so business rules stay out of the menus (NFR-04).
+ * CampusPlanApp
+ */
 public class CampusPlanApp {
 	private final DataStore store;
 	private final StudentManager students = StudentManager.getManager();
@@ -27,37 +39,61 @@ public class CampusPlanApp {
 	private EventManager events = new EventManager(studentExists);
 	private boolean saveBlocked = false;
 	
+    /**
+     * Creates an empty application that saves to and loads from the given store
+     * @param store where the data is kept
+     */
 	public CampusPlanApp(DataStore store) {
 		if (store == null) throw new IllegalArgumentException("A data store is required");
 		this.store = store;
 	}
 	
+    /** @return the student manager */
 	public StudentManager students() {
 		return students;
 	}
 	
+    /** @return the room catalogue (do not keep this reference) */
 	public RoomCatalogue rooms() {
 		return rooms;
 	}
 	
+    /** @return the availability manager (do not keep this reference) */
 	public AvailabilityManager availability() {
 		return availability;
 	}
 	
+    /** @return the event manager (do not keep this reference) */
 	public EventManager events() {
 		return events;
 	}
 	
+    /**
+     * Checks whether the application holds no data at all
+     * @return true if there are no students, rooms, availability or events
+     */
 	public boolean isEmpty() {
 		return students.getAll().isEmpty() && rooms.getAll().isEmpty() & availability.getAll().isEmpty() && events.getAll().isEmpty();
 	}
 	
+    /**
+     * Saves everything to the store
+     * @throws StorageException if the data cannot be written (the previous save is left untouched), 
+     * or if saving is blocked because the saved data could not be loaded and must not be overwritten
+     */
 	public void save() throws StorageException {
 		if (saveBlocked)
 			throw new StorageException("Saving is disabled since saved data couldn't be loaded and would be overwritten. Fix or move the data file, then restart");
 		store.save(snapshot());
 	}
 	
+    /**
+     * Loads the saved data into this (empty) application. Call once at startup.
+     * Nothing is changed if loading fails. After a failure saving is blocked, so a damaged file is never overwritten.
+     * @return true if saved data was loaded, false if nothing had been saved yet (offer the seed data)
+     * @throws StorageException if the saved data is unreadable, corrupt, or inconsistent
+     * @throws IllegalStateException if the application already holds data
+     */
 	public boolean load() throws StorageException {
 		Optional<AppData> saved = Optional.empty();
 		try {
@@ -72,16 +108,95 @@ public class CampusPlanApp {
 		return saved.isPresent();
 	}
 	
+    /**
+     * Loads sample data from another store (for example the seed file) into this empty application.
+     * It is not saved until save() is called, and it is outside undo/redo.
+     * @param seedSource where the seed data is read from
+     * @throws StorageException if the seed data is missing, unreadable, or inconsistent
+     * @throws IllegalStateException if the application already holds data
+     */
 	public void loadSeed(DataStore seedSource) throws StorageException {
 		AppData seed = seedSource.load().orElseThrow(() -> new StorageException("No seed data was found"));
 		apply(seed);
 	}
 	
+    /**
+     * Copies the current state of the managers into a snapshot
+     * @return the snapshot to save
+     */
 	private AppData snapshot() {
-		//TODO: copies current state of managers into snapshot
+		List<StudentData> studentData = students.getAll().stream()
+                .map(s -> new StudentData(s.getID(), s.getName(), s.getEmail())).toList();
+		
+        List<RoomData> roomData = rooms.getAll().stream()
+                .map(r -> new RoomData(r.getID(), r.getName(), r.getCapacity(), List.copyOf(r.getFeatures()))).toList();
+        
+        List<AvailabilityData> availabilityData = new ArrayList<>();
+        
+        for (Map.Entry<Integer, StudentAvailability> entry : availability.getAll().entrySet()) {
+            if (!entry.getValue().isEmpty())
+                availabilityData.add(new AvailabilityData(entry.getKey(), entry.getValue().intervals()));
+        }
+        
+        List<EventData> eventData = events.getAll().stream()
+                .map(e -> new EventData(e.getID(), e.getPlan(), e.getStatus(), new LinkedHashMap<>(e.getResponses()),
+                        e.getRoom().map(Room::getID).orElse(null), e.getScheduled().orElse(null))).toList();
+        
+        return new AppData(AppData.CURRENT_VERSION, studentData, roomData, availabilityData, eventData);
 	}
 	
+    /**
+     * Builds the managers from a snapshot. Everything goes through the same validation as normal use,
+     * so an inconsistent file is rejected instead of loaded. All or nothing: new managers are filled first
+     * and only swapped in once everything succeeded.
+     * @param data the snapshot to load
+     * @throws StorageException if the data is inconsistent (the application is left empty)
+     * @throws IllegalStateException if the application already holds data
+     */
 	private void apply(AppData data) throws StorageException {
-		//TODO: Builds manangers from a snapshot
+		if (!isEmpty()) throw new IllegalStateException("Data can only be loaded into an empty application");
+		 
+        RoomCatalogue newRooms = new RoomCatalogue();
+        AvailabilityManager newAvailability = new AvailabilityManager(studentExists);
+        EventManager newEvents = new EventManager(studentExists);
+        try {
+            // Students first, because availability and events check their student IDs against them
+            List<Map<String, String>> records = new ArrayList<>();
+            for (StudentData s : data.students())
+                records.add(Map.of("id", String.valueOf(s.id()), "name", s.name(), "email", s.email()));
+            students.importStudents(records);
+ 
+            for (RoomData r : data.rooms()) {
+                Set<RoomFeature> features = EnumSet.noneOf(RoomFeature.class);
+                features.addAll(r.features());
+                newRooms.addRoom(r.id(), r.name(), r.capacity(), features);
+            }
+ 
+            Set<Integer> seen = new HashSet<>();
+            for (AvailabilityData a : data.availability()) {
+                if (!seen.add(a.studentId()))
+                    throw new IllegalArgumentException("Availability is listed twice for student " + a.studentId());
+                newAvailability.restore(a.studentId(), StudentAvailability.of(a.intervals()));
+            }
+ 
+            for (EventData e : data.events()) {
+                Room room = null;
+                if (e.roomId() != null) {
+                    Optional<Room> found = newRooms.getRoom(e.roomId());
+                    if (found.isEmpty())
+                        throw new IllegalArgumentException("Event " + e.id() + " uses unknown room " + e.roomId());
+                    room = found.get();
+                }
+                newEvents.restoreEvent(e.id(), e.plan(), e.status(), e.responses(), room, e.scheduled());
+            }
+        } catch (RuntimeException ex) {
+            // Students are the only part that already touched shared state, put them back to empty
+            students.reset();
+            throw new StorageException("The saved data is inconsistent and was not loaded: " + ex.getMessage(), ex);
+        }
+        // Everything was valid, now swap the new managers in
+        rooms = newRooms;
+        availability = newAvailability;
+        events = newEvents;
 	}
 }
