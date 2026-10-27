@@ -16,6 +16,14 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+/**
+ * Keeps CampusPlan's data in one JSON file (FR-03, NFR-05)
+ * - A missing file is not an error
+ * - A corrupt, wrong, or unreadable file throws StorageException
+ * - save() writes a temp next to the real then moves it into place, prevent errors/crashes from affecting the file
+ * 
+ * JsonFileDataStore
+ */
 public class JsonFileDataStore implements DataStore{
 	private final Path file;
 	private final ObjectMapper mapper;
@@ -36,6 +44,10 @@ public class JsonFileDataStore implements DataStore{
 				.build();
 	}
 	
+	/**
+	 * Gets the file this store uses
+	 * @return the data file path
+	 */
 	public Path getFile() {
 		return file;
 	}
@@ -63,6 +75,9 @@ public class JsonFileDataStore implements DataStore{
         return Optional.of(data);
 	}
 	
+	/**
+	 * Writes to a temp file first, then moves it over the real file
+	 */
 	@Override
 	public void save(AppData data) throws StorageException {
         if (data == null) throw new StorageException("There is no data to save");
