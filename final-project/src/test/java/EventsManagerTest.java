@@ -1,5 +1,3 @@
-package com.team9.event;
- 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,7 +11,12 @@ import java.util.Set;
  
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
- 
+
+import com.team9.event.Event;
+import com.team9.event.EventDraft;
+import com.team9.event.EventManager;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
 import com.team9.room.RoomFeature;
  
 /**
