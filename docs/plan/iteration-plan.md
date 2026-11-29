@@ -4,8 +4,8 @@
 
 | Iteration | Due                       | Coordinator | Release lead |
 | --------- | ------------------------- | ----------- | ------------ |
-| P1        | Mon 26 Oct 2026, 11:59 PM | TBD         | TBD          |
-| P2        | Mon 16 Nov 2026, 11:59 PM | TBD         | TBD          |
+| P1        | Mon 26 Oct 2026, 11:59 PM | N/A         | N/A          |
+| P2        | Mon 16 Nov 2026, 11:59 PM | Xavier      | Christopher  |
 | P3        | Wed 9 Dec 2026, 11:59 PM  | TBD         | TBD          |
 
 ## P1: Requirements and first release (FR-01 to FR-03)
@@ -26,16 +26,16 @@
 
 ## P2: Build and integrate (FR-04 to FR-08)
 
-| Task                   | Req           | Owner | Acceptance criteria                                                                                                                                              |
-| ---------------------- | ------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TA checkpoint (week 4) | none          | TBD   | 5-minute checkpoint done; each TA finding recorded in its issue with the action taken                                                                            |
-| Scheduling suggestions | FR-04, NFR-03 | TBD   | All 6 acceptance examples in brief §3 pass as tests; the same data always gives the same order; under 2 seconds for 20 invitees, 20 rooms, 7 days and 100 events |
-| Confirm and cancel     | FR-05         | TBD   | An out-of-date suggestion is rejected and nothing changes; cancel asks for confirmation; a cancelled event can't be scheduled again                              |
-| Responses              | FR-06         | TBD   | ACCEPTED is rejected if the student isn't free or has accepted an overlapping event; responses and eligible counts are shown separately                          |
-| List and export        | FR-07         | TBD   | Events list by date and status; the CSV has the header `student_id,name,email,response` and handles commas, quotes and line breaks (tests)                       |
-| Undo/redo              | FR-08         | TBD   | 20+ steps; a new action after undo clears redo; failed actions and exports aren't recorded (tests)                                                               |
-| Second design pattern  | none          | TBD   | Pattern implemented and tested; `pattern_catalogue.pdf` written                                                                                                  |
-| Release                | all           | TBD   | `p2` tag; P2 sample JSON kept for P3; `changelog.md`; 6-minute demo; known defects recorded with severity                                                        |
+| Task                   | Req           | Owner       | Acceptance criteria                                                                                                                                              |
+| ---------------------- | ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TA checkpoint (week 4) | none          | Justin      | 5-minute checkpoint done; each TA finding recorded in its issue with the action taken                                                                            |
+| Scheduling suggestions | FR-04, NFR-03 | Christopher | All 6 acceptance examples in brief §3 pass as tests; the same data always gives the same order; under 2 seconds for 20 invitees, 20 rooms, 7 days and 100 events |
+| Confirm and cancel     | FR-05         | Tyler       | An out-of-date suggestion is rejected and nothing changes; cancel asks for confirmation; a cancelled event can't be scheduled again                              |
+| Responses              | FR-06         | Marut       | ACCEPTED is rejected if the student isn't free or has accepted an overlapping event; responses and eligible counts are shown separately                          |
+| List and export        | FR-07         | Kulmaan     | Events list by date and status; the CSV has the header `student_id,name,email,response` and handles commas, quotes and line breaks (tests)                       |
+| Undo/redo              | FR-08         | Xavier      | 20+ steps; a new action after undo clears redo; failed actions and exports aren't recorded (tests)                                                               |
+| Second design pattern  | none          | Whole Group | Pattern implemented and tested; `pattern_catalogue.pdf` written                                                                                                  |
+| Release                | all           | Christopher | `p2` tag; P2 sample JSON kept for P3; `changelog.md`; 6-minute demo; known defects recorded with severity                                                        |
 
 ## P3: Change, harden, deliver (CR-01, CR-02)
 
