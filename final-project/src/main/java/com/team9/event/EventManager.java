@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
  
 import com.team9.room.Room;
@@ -16,7 +17,7 @@ import com.team9.time.TimeInterval;
  * Creates, edits, and looks up events for CampusPlan.
  * EventManager
  */
-public class EventManager {
+public class EventManager implements CommitmentChecker {
     private final IntPredicate studentExists;
     private final Map<Integer, Event> events = new TreeMap<>();
     private int nextId = 1;
@@ -148,5 +149,135 @@ public class EventManager {
      */
     public List<Event> getAll() {
         return List.copyOf(events.values());
+    }
+
+
+    /**
+     * Finds an event or throws IllegalArgumentException.
+     * @param id the event ID
+     * @return the event
+     * @throws IllegalArgumentException if there is no event with that ID
+     */
+    private Event require(int id) {
+        Event event = events.get(id);
+        if (event == null) throw new IllegalArgumentException("Unknown event ID: " + id);
+        return event;
+    }
+
+    @Override
+    public List<Event> acceptedEventsDuring(int studentId, TimeInterval interval) {
+        if (interval == null) throw new IllegalArgumentException("Interval is required");
+        return events.values().stream()
+                .filter(e -> e.getStatus() == EventStatus.SCHEDULED)
+                .filter(e -> e.getResponses().get(studentId) == Response.ACCEPTED)
+                .filter(e -> e.getScheduled().map(slot -> slot.overlaps(interval)).orElse(false))
+                .toList();
+    }
+
+    /**
+     * Checks whether an invited person can attend a slot and they  havent accepted another event
+     * @param studentId the invitee
+     * @param slot the proposed date/time
+     * @param isAvailable whether the student's availability covers the slot
+     * @return true if the invitee is eligible
+     */
+    private boolean isEligible(int studentId, TimeInterval slot, BiPredicate<Integer, TimeInterval> isAvailable) {
+        return isAvailable.test(studentId, slot) && acceptedEventsDuring(studentId, slot).isEmpty();
+    }
+
+    /**
+     * Confirms a chosen room and time for a draft event.
+     *
+     * @param eventId the draft event to schedule
+     * @param room the chosen room
+     * @param slot the chosen date and start/end time
+     * @param isAvailable whether a student's availability covers a slot (from AvailabilityManager)
+     * @return the scheduled event
+     * @throws IllegalArgumentException if the event is unknown or an argument is null
+     * @throws IllegalStateException if the event is not a DRAFT, or the choice is out of date or breaks a rule:
+     * wrong duration, outside the date window, room too small, missing a feature, room already booked,
+     * or not enough eligible invitees
+     */
+    public Event confirm(int eventId, Room room, TimeInterval slot, BiPredicate<Integer, TimeInterval> isAvailable) {
+        Event event = require(eventId);
+        if (room == null || slot == null || isAvailable == null)
+            throw new IllegalArgumentException("Room, time and availability are required");
+        if (event.getStatus() == EventStatus.CANCELLED)
+            throw new IllegalStateException("Event " + eventId + " is cancelled and cannot be scheduled again");
+        if (event.getStatus() != EventStatus.DRAFT)
+            throw new IllegalStateException("Only DRAFT events can be confirmed, but event " + eventId + " is " + event.getStatus());
+
+        EventDraft plan = event.getPlan();
+        if (slot.durationMinutes() != plan.durationMinutes())
+            throw new IllegalStateException("The chosen time lasts " + slot.durationMinutes()
+                    + " minutes but the event needs " + plan.durationMinutes());
+        if (slot.date().isBefore(plan.windowStart()) || slot.date().isAfter(plan.windowEnd()))
+            throw new IllegalStateException("The chosen date " + slot.date() + " is outside the event's window "
+                    + plan.windowStart() + " to " + plan.windowEnd());
+        if (room.getCapacity() < plan.invitees().size())
+            throw new IllegalStateException(room.getName() + " holds " + room.getCapacity()
+                    + " but the event invites " + plan.invitees().size());
+        if (!room.getFeatures().containsAll(plan.requiredFeatures()))
+            throw new IllegalStateException(room.getName() + " is missing a required feature (needs "
+                    + plan.requiredFeatures() + ", has " + room.getFeatures() + ")");
+
+        for (Event other : events.values()) {
+            if (other.getID() == eventId || other.getStatus() != EventStatus.SCHEDULED) continue;
+            boolean sameRoom = other.getRoom().map(room::equals).orElse(false);
+            boolean overlaps = other.getScheduled().map(slot::overlaps).orElse(false);
+            if (sameRoom && overlaps)
+                throw new IllegalStateException(room.getName() + " is already booked at that time by event "
+                        + other.getID() + " (" + other.getPlan().title() + ", " + other.getScheduled().get() + ")");
+        }
+
+        long eligible = plan.invitees().stream().filter(id -> isEligible(id, slot, isAvailable)).count();
+        if (eligible < plan.minAttendance())
+            throw new IllegalStateException("Only " + eligible + " of " + plan.invitees().size()
+                    + " invitees can attend at " + slot + ", but the minimum is " + plan.minAttendance());
+
+        // Every check passed, only now does anything change
+        event.schedule(room, slot);
+        return event;
+    }
+
+    /**
+     * Cancels an event, The event, its room/time, and its responses are kept as a record, but the room and
+     * the invited people's accepted time are freed up because conflict checks only count SCHEDULED events.
+     *
+     * @param eventId the event to cancel
+     * @return the cancelled event
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is already cancelled
+     */
+    public Event cancel(int eventId) {
+        Event event = require(eventId);
+        if (event.getStatus() == EventStatus.CANCELLED)
+            throw new IllegalStateException("Event " + eventId + " is already cancelled");
+        event.cancel();
+        return event;
+    }
+
+    // ------------------------------------------------------------------ FR-08: undo support
+
+    /**
+     * Copies the current state of an event so it can be put back later
+     * @param eventId the event
+     * @return the snapshot
+     * @throws IllegalArgumentException if the event is unknown
+     */
+    public EventSnapshot snapshot(int eventId) {
+        return EventSnapshot.of(require(eventId));
+    }
+
+    /**
+     * Puts an event back exactly as it was when the snapshot was taken
+     * @param snapshot a snapshot from snapshot(int)
+     * @throws IllegalArgumentException if the snapshot is null or its event is unknown
+     */
+    public void restoreSnapshot(EventSnapshot snapshot) {
+        if (snapshot == null) throw new IllegalArgumentException("Snapshot is required");
+        Event event = require(snapshot.eventId());
+        event.replacePlan(snapshot.plan());
+        event.restore(snapshot.status(), snapshot.responses(), snapshot.room(), snapshot.scheduled());
     }
 }
