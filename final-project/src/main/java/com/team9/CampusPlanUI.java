@@ -243,7 +243,9 @@ public class CampusPlanUI {
     		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
     				"View events",
     				"Create draft event",
-    				"Edit draft event"
+    				"Edit draft event",
+    				"Confirm a room and time",
+    				"Cancel event"
     			});
     		if (userChoice == -1)
     			break;
@@ -258,6 +260,12 @@ public class CampusPlanUI {
     				break;
     			case 2:
     				editDraft();
+    				break;
+    			case 3:
+    				confirmEvent();
+    				break;
+    			case 4:
+    				cancelEvent();
     				break;
     			default:
     				break;
@@ -313,6 +321,61 @@ public class CampusPlanUI {
     	}
     }
     
+    /**
+     * Confirms a room and time for a draft event. All rules are checked by the app, not here.
+     * When FR-04 suggestions exist, the room/date/time questions can be replaced by picking a suggestion.
+     */
+    private void confirmEvent() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	if (event.getStatus() != EventStatus.DRAFT) {
+    		ConsoleUtil.waitForInput("Only DRAFT events can be confirmed, but this event is " + event.getStatus());
+    		return;
+    	}
+    	System.out.println(describe(event));
+    	Room room = new RoomSearchMenu(app.rooms().getAll()).search("Search for the room: ", "Invalid room choice");
+    	if (room == null)
+    		return;
+    	LocalDate date = readDate("Date");
+    	LocalTime start = readTime("Start time");
+    	TimeInterval slot;
+    	try {
+    		slot = new TimeInterval(date, start, start.plusMinutes(event.getPlan().durationMinutes()));
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput("That time is not valid: " + e.getMessage() + "\nNothing was changed.");
+    		return;
+    	}
+    	try {
+    		app.confirmEvent(event.getID(), room.getID(), slot);
+    		ConsoleUtil.waitForInput("Event scheduled:\n" + describe(event));
+    	} catch (IllegalArgumentException | IllegalStateException e) {
+    		ConsoleUtil.waitForInput("The event was not scheduled: " + e.getMessage() + "\nNothing was changed.");
+    	}
+    }
+
+    // Cancels an event after asking the user to confirm
+    private void cancelEvent() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	if (event.getStatus() == EventStatus.CANCELLED) {
+    		ConsoleUtil.waitForInput("This event is already cancelled.");
+    		return;
+    	}
+    	System.out.println(describe(event));
+    	if (!ConsoleUtil.getConfirmation("Are you sure you want to cancel this event? It cannot be scheduled again. (yes/no): ")) {
+    		ConsoleUtil.waitForInput("The event was not cancelled. Nothing was changed.");
+    		return;
+    	}
+    	try {
+    		app.cancelEvent(event.getID());
+    		ConsoleUtil.waitForInput("Event cancelled. Its room and the invitees' time are free again.");
+    	} catch (IllegalArgumentException | IllegalStateException e) {
+    		ConsoleUtil.waitForInput("The event was not cancelled: " + e.getMessage());
+    	}
+    }
+
     /**
      * Reads every planning field for user, doesn't do any validation itself
      * @return the plan, or null if user exited/values get rejected

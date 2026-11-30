@@ -24,6 +24,10 @@ import com.team9.storage.StorageException;
 import com.team9.student.StudentManager;
 import com.team9.time.AvailabilityManager;
 import com.team9.time.StudentAvailability;
+import com.team9.time.TimeInterval;
+import com.team9.undo.CancelEventCommand;
+import com.team9.undo.Command;
+import com.team9.undo.ConfirmEventCommand;
 
 /**
  * The application-operations layer: owns the managers and the DataStore and connects them.
@@ -68,6 +72,41 @@ public class CampusPlanApp {
 		return events;
 	}
 	
+    
+    /**
+     * Runs a user action. Only successful actions should be recorded for undo.
+     * FR-08: replace the body with history.run(command) once CommandHistory exists.
+     * @param command the action to run
+     */
+    private void perform(Command command) {
+        command.execute();
+    }
+
+    /**
+     * Confirms a room and time for a draft event.
+     * @param eventId the draft event
+     * @param roomId the chosen room's ID
+     * @param slot the chosen date/time
+     * @throws IllegalArgumentException if the event or room is unknown, or slot is null
+     * @throws IllegalStateException if the event is not a DRAFT or the choice is out of date / breaks a rule.
+     * Nothing changes when anything is thrown.
+     */
+    public void confirmEvent(int eventId, int roomId, TimeInterval slot) {
+        Room room = rooms.getRoom(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room ID: " + roomId));
+        perform(new ConfirmEventCommand(this::events, eventId, room, slot,
+                (studentId, s) -> availability.get(studentId).covers(s)));
+    }
+
+    /**
+     * Cancels an event. The UI must ask for confirmation before calling this.
+     * @param eventId the event to cancel
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is already cancelled
+     */
+    public void cancelEvent(int eventId) {
+        perform(new CancelEventCommand(this::events, eventId));
+    }
+
     /**
      * Checks whether the application holds no data at all
      * @return true if there are no students, rooms, availability or events
