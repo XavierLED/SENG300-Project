@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomCatalogue.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.room</a> &gt; <span class="el_source">RoomCatalogue.java</span></div><h1>RoomCatalogue.java</h1><pre class="source lang-java linenums">package com.team9.room;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * Holds, validates, and filters the campuses room catalogue for CampusPlan
+ * Rooms are loaded in from seed, and are read-only after
+ * NOT a singleton class, so tests can create a fresh catalogue each time and storage layer can be swapped in
+ * RoomCatalogue
+ */
+<span class="fc" id="L15">public class RoomCatalogue {</span>
+	public static final int MAX_NAME = 60;	//max room name length after trimming (in characters)
+	public static final int MIN_CAPACITY = 1;	//minimum capacity allowed for a room
+	public static final int MAX_CAPACITY = 100;		//maximum capacity allowed for a room
+	
+	//TreeMap keeps rooms sorted by ID numbers ascending
+<span class="fc" id="L21">	private final Map&lt;Integer, Room&gt; rooms = new TreeMap&lt;&gt;();</span>
+	
+	/**
+	 * Validates and adds a room to the catalogue, used by the seed/JSON loader
+	 * @param id the id of the room, must not already be in use
+	 * @param name, the name of the room, trimmed to 1-60 chars and unique ignoring case
+	 * @param capacity, the number of seats, must be 1-100
+	 * @param features, features the room continues, can be empty
+	 * @return the newly created room
+	 * @throws IllegalArgumentException for any invalid argument or a duplicate
+	 */
+	public Room addRoom(int id, String name, int capacity, Set&lt;RoomFeature&gt; features) throws IllegalArgumentException {
+		//Null checks first, bad input gives a clear error message
+<span class="fc bfc" id="L34" title="All 2 branches covered.">		if (name == null) throw new IllegalArgumentException(&quot;Room name is required&quot;);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">		if (features == null) throw new IllegalArgumentException(&quot;Features must not be null&quot;);</span>
+		
+		//Trim inputs before validating them, the legnth rule applies to the trimmed name
+<span class="fc" id="L38">		name = name.trim();</span>
+<span class="fc bfc" id="L39" title="All 4 branches covered.">		if (name.isEmpty() || name.length() &gt; MAX_NAME)</span>
+<span class="fc" id="L40">			throw new IllegalArgumentException(&quot;Room must be 1-&quot; + MAX_NAME + &quot; characters&quot;);</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">		if (capacity &lt; MIN_CAPACITY || capacity &gt; MAX_CAPACITY)</span>
+<span class="fc" id="L42">			throw new IllegalArgumentException(&quot;Room capacity must be &quot; + MIN_CAPACITY + &quot;-&quot; + MAX_CAPACITY);</span>
+		
+		//Checks if the room ID/name already exists (case-insensitive)
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		if (rooms.containsKey(id))</span>
+<span class="fc" id="L46">			throw new IllegalArgumentException(&quot;Duplicate room ID: &quot; + id);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">		if (getByName(name).isPresent())</span>
+<span class="fc" id="L48">			throw new IllegalArgumentException(&quot;Duplicate room name: &quot; + name);</span>
+		
+		//Only reached when everything has been validated, catalog only now gets updated
+<span class="fc" id="L51">		Room room = new Room(id, name, capacity, features);</span>
+<span class="fc" id="L52">		rooms.put(id, room);</span>
+<span class="fc" id="L53">		return room;</span>
+	}
+	
+	/**
+	 * Retrieves the room using a specified ID
+	 * @param id, the ID of the room to retrieve
+	 * @return the matching room (or empty if none)
+	 */
+	public Optional&lt;Room&gt; getRoom(int id) {
+<span class="fc" id="L62">		return Optional.ofNullable(rooms.get(id));</span>
+	}
+	
+	/**
+	 * Retrieves the room using a specified name
+	 * @param name, the name of the room to retrieve
+	 * @return the matching room, empty if none (or name is null)
+	 */
+	public Optional&lt;Room&gt; getByName(String name) {
+		//null name cannot match anything
+<span class="fc bfc" id="L72" title="All 2 branches covered.">		if (name == null) return Optional.empty();</span>
+		
+<span class="fc" id="L74">		String trimmed = name.trim();</span>
+<span class="fc" id="L75">		return rooms.values().stream()</span>
+<span class="fc" id="L76">				.filter(room -&gt; room.getName().equalsIgnoreCase(trimmed))</span>
+<span class="fc" id="L77">				.findFirst();</span>
+	}
+	
+	/**
+	 * Gets every room in the catalogue
+	 * @return an unmodifable list of all rooms, ordered by ID ascending
+	 */
+	public List&lt;Room&gt; getAll() {
+		//gets a copy which callers can use instead of the actual 
+<span class="fc" id="L86">		return List.copyOf(rooms.values());</span>
+	}
+	
+	/**
+	 * Filters the catalogue by minimum capacity and required features (FR-01)
+	 * @param minCapacity, only rooms with a capacity greater/equal to this are returned
+	 * @param requiredFeatures, only rooms with these features included are returned
+	 * @return an unmodifiable list of matching rooms, ordered by ID ascending. Empty if none match
+	 * @throws IllegalArgumentException if requiredFeatures is null
+	 */
+	public List&lt;Room&gt; filter(int minCapacity, Set&lt;RoomFeature&gt; requiredFeatures) throws IllegalArgumentException {
+		//Null checker to throw error message
+<span class="fc bfc" id="L98" title="All 2 branches covered.">		if (requiredFeatures == null) throw new IllegalArgumentException(&quot;Required features may not be null&quot;);</span>
+		
+<span class="fc" id="L100">		return rooms.values().stream()</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">				.filter(room -&gt; room.getCapacity() &gt;= minCapacity)	//equal capacity matches</span>
+<span class="fc" id="L102">				.filter(room -&gt; room.getFeatures().containsAll(requiredFeatures))	//needs to contain every required feature</span>
+<span class="fc" id="L103">				.toList();</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

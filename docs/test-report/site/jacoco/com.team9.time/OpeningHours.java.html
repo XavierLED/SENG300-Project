@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OpeningHours.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.time</a> &gt; <span class="el_source">OpeningHours.java</span></div><h1>OpeningHours.java</h1><pre class="source lang-java linenums">package com.team9.time;
+
+import java.time.LocalTime;
+
+/**
+ * Source of CampusPlan's daily opening and closing hours, and time intervals, which can be changed here
+ * Availability, events, room schedules should share these rules
+ * OpeningHours
+ */
+public final class OpeningHours {
+<span class="fc" id="L11">	public static final LocalTime OPEN = LocalTime.of(8, 0);		//Rooms open at 8:00 AM</span>
+<span class="fc" id="L12">	public static final LocalTime CLOSE = LocalTime.of(22, 0);		//Rooms close at 10:00 PM</span>
+	public static final int STEP_MINUTES = 30;						
+	
+	/**
+	 * Util class, not meant to be instantiated
+	 */
+	private OpeningHours() {}
+	
+	/**
+	 * Checks whether or not a time sits on a 30-minute boundary (e.g. 09:00 or 09:30)
+	 * @param time, the time to check. Musn't be null
+	 * @return true if the minute is 00 or 30 with no seconds/fractions
+	 */
+	public static boolean isOnBoundary(LocalTime time) {
+<span class="pc bpc" id="L26" title="3 of 6 branches missed.">		return time.getMinute() % STEP_MINUTES == 0 &amp;&amp; time.getSecond() == 0 &amp;&amp; time.getNano() == 0;</span>
+	}
+	
+	/**
+	 * Checks whether a start and end time both fall within opening hours
+	 * @param start, the start time. Must not be null
+	 * @param end, the end time. Must not be null
+	 * @return true if the start is no earlier than 09:00 and the end is no later than 22:00
+	 */
+	public static boolean isWithin(LocalTime start, LocalTime end) {
+<span class="pc bpc" id="L36" title="2 of 4 branches missed.">		return !start.isBefore(OPEN) &amp;&amp; !end.isAfter(CLOSE);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

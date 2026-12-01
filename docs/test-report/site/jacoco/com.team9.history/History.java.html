@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>History.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.history</a> &gt; <span class="el_source">History.java</span></div><h1>History.java</h1><pre class="source lang-java linenums">package com.team9.history;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Optional;
+
+/**
+ * Keeps the undo and redo history for the current session (FR-08). Nothing is saved to disk.
+ * History
+ */
+<span class="fc" id="L11">public class History {</span>
+    private static final int LIMIT = 20;
+
+<span class="fc" id="L14">    private final Deque&lt;Action&gt; undoStack = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L15">    private final Deque&lt;Action&gt; redoStack = new ArrayDeque&lt;&gt;();</span>
+
+    /**
+     * One successful user mutation, with the steps to reverse it and to apply it again
+     */
+<span class="fc" id="L20">    private record Action(OperationType type, String description, Runnable undo, Runnable redo) {}</span>
+
+    /**
+     * Records a mutation. Call this only AFTER the operation has succeeded, so failed operations never
+     * enter history. Exports change nothing and should not be recorded. Recording clears redo.
+     * @param type the kind of operation
+     * @param undo puts all related data and reservations back to how they were before the operation
+     * @param redo puts all related data and reservations back to how they were after the operation
+     * @throws IllegalArgumentException if any argument is null
+     */
+    public void newAction(OperationType type, Runnable undo, Runnable redo) {
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        newAction(type, type == null ? null : type.name().toLowerCase(), undo, redo);</span>
+<span class="nc" id="L32">    }</span>
+
+    /**
+     * Records a mutation with a description for the undo/redo menu. Same rules as the three-argument version.
+     * @param type the kind of operation
+     * @param description a short text such as &quot;Cancel event 3&quot;
+     * @param undo puts everything back to how it was before the operation
+     * @param redo puts everything back to how it was after the operation
+     * @throws IllegalArgumentException if any argument is null
+     */
+    public void newAction(OperationType type, String description, Runnable undo, Runnable redo) {
+<span class="pc bpc" id="L43" title="4 of 8 branches missed.">        if (type == null || description == null || undo == null || redo == null)</span>
+<span class="nc" id="L44">            throw new IllegalArgumentException(&quot;Type, description, undo and redo are required&quot;);</span>
+<span class="fc" id="L45">        undoStack.push(new Action(type, description, undo, redo));</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (undoStack.size() &gt; LIMIT) undoStack.removeLast(); // forget the oldest</span>
+<span class="fc" id="L47">        redoStack.clear();</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Reverses the most recent mutation
+     * @return the type of the operation that was undone
+     * @throws IllegalStateException if there is nothing to undo
+     */
+    public OperationType undo() {
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (!canUndo()) throw new IllegalStateException(&quot;Nothing to undo&quot;);</span>
+<span class="fc" id="L57">        Action action = undoStack.peek();</span>
+<span class="fc" id="L58">        action.undo().run();</span>
+        // Only move the action once it has worked, so an error leaves history unchanged
+<span class="fc" id="L60">        redoStack.push(undoStack.pop());</span>
+<span class="fc" id="L61">        return action.type();</span>
+    }
+
+    /**
+     * Applies the most recently undone mutation again
+     * @return the type of the operation that was redone
+     * @throws IllegalStateException if there is nothing to redo
+     */
+    public OperationType redo() {
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (!canRedo()) throw new IllegalStateException(&quot;Nothing to redo&quot;);</span>
+<span class="fc" id="L71">        Action action = redoStack.peek();</span>
+<span class="fc" id="L72">        action.redo().run();</span>
+<span class="fc" id="L73">        undoStack.push(redoStack.pop());</span>
+<span class="fc" id="L74">        return action.type();</span>
+    }
+
+    /**
+     * @return the description of the mutation undo() would reverse, or empty if there is none
+     */
+    public Optional&lt;String&gt; nextUndoDescription() {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        return undoStack.isEmpty() ? Optional.empty() : Optional.of(undoStack.peek().description());</span>
+    }
+
+    /**
+     * @return the description of the mutation redo() would apply, or empty if there is none
+     */
+    public Optional&lt;String&gt; nextRedoDescription() {
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        return redoStack.isEmpty() ? Optional.empty() : Optional.of(redoStack.peek().description());</span>
+    }
+
+    /**
+     * Forgets all history. Used when the whole data set is replaced (loading), because old undo steps
+     * would refer to data that no longer exists.
+     */
+    public void clear() {
+<span class="fc" id="L96">        undoStack.clear();</span>
+<span class="fc" id="L97">        redoStack.clear();</span>
+<span class="fc" id="L98">    }</span>
+
+    /**
+     * Checks whether there is a mutation to undo
+     * @return true if undo() has something to reverse
+     */
+    public boolean canUndo() {
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        return !undoStack.isEmpty();</span>
+    }
+
+    /**
+     * Checks whether there is a mutation to redo
+     * @return true if redo() has something to apply
+     */
+    public boolean canRedo() {
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        return !redoStack.isEmpty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

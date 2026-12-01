@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StorageException.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.storage</a> &gt; <span class="el_source">StorageException.java</span></div><h1>StorageException.java</h1><pre class="source lang-java linenums">package com.team9.storage;
+
+/**
+ * Thrown when saved data cannot be read, is corrupt or inconsistent, or cannot be written.
+ * This is a checked exception on purpose, so every caller (including the CLI) must decide how to show it.
+ * The message is written for the person at the keyboard, not for a developer.
+ * StorageException
+ */
+public class StorageException extends Exception {
+	
+    /**
+     * Creates an exception with a user-readable message
+     * @param message what went wrong and what happened to the data
+     */
+	public StorageException(String message) {
+<span class="fc" id="L16">		super(message);</span>
+<span class="fc" id="L17">	}</span>
+	
+	
+    /**
+     * Creates an exception with a user-readable message and the underlying cause
+     * @param message what went wrong and what happened to the data
+     * @param cause the underlying error
+     */
+	public StorageException(String message, Throwable cause) {
+<span class="fc" id="L26">		super(message, cause);</span>
+<span class="fc" id="L27">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

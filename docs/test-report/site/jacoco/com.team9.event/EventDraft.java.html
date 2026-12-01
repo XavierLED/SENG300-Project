@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventDraft.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.event</a> &gt; <span class="el_source">EventDraft.java</span></div><h1>EventDraft.java</h1><pre class="source lang-java linenums">package com.team9.event;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import com.team9.room.RoomFeature;
+import com.team9.time.OpeningHours;
+
+/**
+ * The immutable, validated planning fields of an event
+ * Every instance is guaranteed valid due to constructor rejecting anything that breaks event rules
+ * EventDraft
+ * @param title the the title of the event
+ * @param invitees the IDs of the invited students
+ * @param windowStart the first time the event may happen on
+ * @param windowEnd the last time the event may happen on
+ * @param durationMinutes total time the event will last
+ * @param requiredFeatures features the room must have
+ * @param minAttendance the least number of people that must be able to show up
+ */
+public record EventDraft(String title, List&lt;Integer&gt; invitees, LocalDate windowStart, LocalDate windowEnd, int durationMinutes, Set&lt;RoomFeature&gt; requiredFeatures, int minAttendance) {
+    
+	/**
+	 * Validates the fields and stores trimmed, defensively copied values
+	 * @throws IllegalArgumentException if any value is missing or not viable for an event
+	 */
+<span class="fc" id="L33">	public EventDraft {</span>
+<span class="fc bfc" id="L34" title="All 10 branches covered.">        if (title == null || invitees == null || windowStart == null || windowEnd == null || requiredFeatures == null) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;Missing a required field&quot;);</span>
+        }
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (invitees.stream().anyMatch(Objects::isNull) || requiredFeatures.stream().anyMatch(Objects::isNull)) {</span>
+<span class="fc" id="L38">            throw new IllegalArgumentException(&quot;Invitees and features cannot contain null&quot;);</span>
+        }
+<span class="fc" id="L40">        title = title.trim();</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        if (title.isEmpty() || title.length() &gt; 100){</span>
+<span class="fc" id="L42">            throw new IllegalArgumentException(&quot;Title is not 1-100 characters&quot;);</span>
+        }
+<span class="fc" id="L44">        Set&lt;Integer&gt; inviteesHash = new HashSet&lt;&gt;(invitees);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (inviteesHash.size() != invitees.size()){</span>
+<span class="fc" id="L46">            throw new IllegalArgumentException(&quot;Invitees must be distinct&quot;);</span>
+        }
+<span class="fc bfc" id="L48" title="All 4 branches covered.">        if (invitees.size() &lt; 2 || invitees.size() &gt; 20){</span>
+<span class="fc" id="L49">            throw new IllegalArgumentException(&quot;Invite 2-20 students&quot;);</span>
+        }
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (windowEnd.isBefore(windowStart) || ChronoUnit.DAYS.between(windowStart, windowEnd) + 1 &gt; 7) {</span>
+<span class="fc" id="L52">            throw new IllegalArgumentException(&quot;Date window must be 1-7 consecutive days&quot;);</span>
+        }
+<span class="fc bfc" id="L54" title="All 6 branches covered.">        if (durationMinutes &lt; 30 || durationMinutes &gt; 180 || durationMinutes % OpeningHours.STEP_MINUTES != 0) {</span>
+<span class="fc" id="L55">            throw new IllegalArgumentException(&quot;Duration must be 30-180 minutes in 30-minute steps&quot;);</span>
+        }
+<span class="fc bfc" id="L57" title="All 4 branches covered.">        if (minAttendance &lt; 2 || minAttendance &gt; invitees.size()) {</span>
+<span class="fc" id="L58">            throw new IllegalArgumentException(&quot;Minimum attendance must be 2 to the invitee count&quot;);</span>
+        }
+<span class="fc" id="L60">        invitees = List.copyOf(invitees);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        requiredFeatures = requiredFeatures.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(requiredFeatures));</span>
+<span class="fc" id="L62">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

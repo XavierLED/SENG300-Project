@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JsonFileDataStore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.storage</a> &gt; <span class="el_source">JsonFileDataStore.java</span></div><h1>JsonFileDataStore.java</h1><pre class="source lang-java linenums">package com.team9.storage;
+ 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Optional;
+ 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+/**
+ * Keeps CampusPlan's data in one JSON file (FR-03, NFR-05)
+ * - A missing file is not an error
+ * - A corrupt, wrong, or unreadable file throws StorageException
+ * - save() writes a temp next to the real then moves it into place, prevent errors/crashes from affecting the file
+ * 
+ * JsonFileDataStore
+ */
+public class JsonFileDataStore implements DataStore{
+	private final Path file;
+	private final ObjectMapper mapper;
+	
+	/**
+	 * Creates a store for the given file, nothing is read/writen until load() or save()
+	 * @param file where the JSON data lives
+	 */
+<span class="fc" id="L35">	public JsonFileDataStore(Path file) {</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">		if (file == null) throw new IllegalArgumentException(&quot;A data file path is required&quot;);</span>
+<span class="fc" id="L37">		this.file = file;</span>
+<span class="fc" id="L38">		this.mapper = JsonMapper.builder()</span>
+<span class="fc" id="L39">				.addModule(new JavaTimeModule())</span>
+<span class="fc" id="L40">				.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)</span>
+<span class="fc" id="L41">				.enable(SerializationFeature.INDENT_OUTPUT)</span>
+<span class="fc" id="L42">				.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)</span>
+<span class="fc" id="L43">				.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)</span>
+<span class="fc" id="L44">				.build();</span>
+<span class="fc" id="L45">	}</span>
+	
+	/**
+	 * Gets the file this store uses
+	 * @return the data file path
+	 */
+	public Path getFile() {
+<span class="nc" id="L52">		return file;</span>
+	}
+	
+	@Override
+	public Optional&lt;AppData&gt; load() throws StorageException {
+        // A missing file just means this is a first run
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!Files.exists(file)) return Optional.empty();</span>
+ 
+        AppData data;
+<span class="fc" id="L61">        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L62">            data = mapper.readValue(reader, AppData.class);</span>
+<span class="fc" id="L63">        } catch (IOException | RuntimeException e) {</span>
+            // Invalid JSON, wrong types, missing fields, invalid intervals/events and bad UTF-8 all end up here
+<span class="fc" id="L65">            throw new StorageException(&quot;The data file &quot; + file + &quot; is corrupt or unreadable (&quot; + reason(e)</span>
+                    + &quot;). The file has NOT been changed.&quot;, e);
+<span class="fc" id="L67">        }</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (data == null)</span>
+<span class="nc" id="L69">            throw new StorageException(&quot;The data file &quot; + file + &quot; is empty. The file has NOT been changed.&quot;);</span>
+        // P3 will migrate older versions here (and back up the original first)
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (data.formatVersion() != AppData.CURRENT_VERSION)</span>
+<span class="nc" id="L72">            throw new StorageException(&quot;The data file &quot; + file + &quot; has unsupported format version &quot;</span>
+<span class="nc" id="L73">                    + data.formatVersion() + &quot; (this program reads version &quot; + AppData.CURRENT_VERSION</span>
+                    + &quot;). The file has NOT been changed.&quot;);
+<span class="fc" id="L75">        return Optional.of(data);</span>
+	}
+	
+	/**
+	 * Writes to a temp file first, then moves it over the real file
+	 */
+	@Override
+	public void save(AppData data) throws StorageException {
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (data == null) throw new StorageException(&quot;There is no data to save&quot;);</span>
+<span class="fc" id="L84">        Path temp = null;</span>
+        try {
+            // The temp file must be in the same folder, otherwise the final move is not a simple rename
+<span class="fc" id="L87">            Path folder = file.toAbsolutePath().getParent();</span>
+<span class="fc" id="L88">            Files.createDirectories(folder);</span>
+<span class="fc" id="L89">            temp = Files.createTempFile(folder, &quot;campusplan-&quot;, &quot;.tmp&quot;);</span>
+<span class="fc" id="L90">            try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L91">                mapper.writeValue(writer, data);</span>
+            }
+            try {
+<span class="fc" id="L94">                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L95">            } catch (AtomicMoveNotSupportedException e) {</span>
+                // Some file systems cannot do an atomic move, a normal replace is the best available
+<span class="nc" id="L97">                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L98">            }</span>
+<span class="nc" id="L99">        } catch (IOException | RuntimeException e) {</span>
+            // Remove the half-finished temp file. The real file was never touched.
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            if (temp != null) {</span>
+                try {
+<span class="nc" id="L103">                    Files.deleteIfExists(temp);</span>
+<span class="nc" id="L104">                } catch (IOException ignored) {</span>
+                    // Nothing more we can do, and the real data file is still safe
+<span class="nc" id="L106">                }</span>
+            }
+<span class="nc" id="L108">            throw new StorageException(&quot;Could not save to &quot; + file + &quot; (&quot; + reason(e)</span>
+                    + &quot;). The previously saved data has NOT been changed.&quot;, e);
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">	}</span>
+	
+	/**
+	 * Gets the first line of an error message
+	 * @param e, the error
+	 * @return a short reason
+	 */
+	private static String reason(Exception e) {
+<span class="fc" id="L119">		String message = e.getMessage();</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">		if (message == null) return e.getClass().getSimpleName();</span>
+<span class="fc" id="L121">		return message.lines().findFirst().orElse(message);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

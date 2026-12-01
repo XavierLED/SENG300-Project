@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.storage</a> &gt; <span class="el_source">AppData.java</span></div><h1>AppData.java</h1><pre class="source lang-java linenums">package com.team9.storage;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+ 
+import com.team9.event.EventDraft;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.room.RoomFeature;
+import com.team9.time.TimeInterval;
+
+/**
+ * An immutable snapshot of everything CampusPlan saves. This is exactly what the JSON file contains.
+ * The records hold plain data only (IDs instead of object references), so the storage layer never needs
+ * to know about StudentManager, RoomCatalogue or the other managers. CampusPlanApp converts between
+ * the managers and this snapshot.
+ * Every record validates that required values are present, so a damaged file fails loudly when it is read.
+ * AppData
+ * @param formatVersion the version of the file format, see CURRENT_VERSION
+ * @param students every student
+ * @param rooms every room
+ * @param availability the merged availability of each student that has any
+ * @param events every event, including scheduled and cancelled ones
+ */
+public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&lt;RoomData&gt; rooms, List&lt;AvailabilityData&gt; availability, List&lt;EventData&gt; events) {
+	public static final int CURRENT_VERSION = 1;
+	
+    /**
+     * Checks that every section is present and has no empty entries, then stores unmodifiable copies
+     * @throws IllegalArgumentException if a section is missing or contains null
+     */
+<span class="fc" id="L34">	public AppData {</span>
+<span class="pc bpc" id="L35" title="4 of 8 branches missed.">		if (students == null || rooms == null || availability == null || events == null)</span>
+<span class="nc" id="L36">			throw new IllegalArgumentException(&quot;The data is missing a section (students/rooms/availability/events&quot;);</span>
+		
+<span class="fc" id="L38">		students = noNulls(students, &quot;students&quot;);</span>
+<span class="fc" id="L39">		rooms = noNulls(rooms, &quot;rooms&quot;);</span>
+<span class="fc" id="L40">		availability = noNulls(availability, &quot;availability&quot;);</span>
+<span class="fc" id="L41">		events = noNulls(events, &quot;events&quot;);</span>
+<span class="fc" id="L42">	}</span>
+	
+    /**
+     * Copies a list after checking it has no null entries (List.copyOf alone would throw a NullPointerException)
+     * @param list the list to copy
+     * @param section the section name, used in the error message
+     * @return an unmodifiable copy
+     * @throws IllegalArgumentException if any entry is null
+     */
+	private static &lt;T&gt; List&lt;T&gt; noNulls(List&lt;T&gt; list, String section) {
+<span class="fc bfc" id="L52" title="All 2 branches covered.">		for (T item : list) {</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">			if (item == null) throw new IllegalArgumentException(&quot;The '&quot; + section + &quot;' section contains an empty entry&quot;);</span>
+<span class="fc" id="L54">		}</span>
+<span class="fc" id="L55">		return List.copyOf(list);</span>
+	}
+	
+    /**
+     * A saved student
+     * @param id the student's ID
+     * @param name the student's name
+     * @param email the student's email, as entered
+     */
+	public record StudentData(int id, String name, String email) {
+<span class="fc" id="L65">		public StudentData {</span>
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">			if (name == null || email == null) </span>
+<span class="nc" id="L67">				throw new IllegalArgumentException(&quot;A student record is missing its name/email&quot;);</span>
+<span class="fc" id="L68">		}</span>
+	}
+	
+    /**
+     * A saved room
+     * @param id the room's ID
+     * @param name the room's name
+     * @param capacity the number of seats
+     * @param features the room's features, may be empty
+     */
+	public record RoomData(int id, String name, int capacity, List&lt;RoomFeature&gt; features) {
+<span class="fc" id="L79">		public RoomData {</span>
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">			if (name == null || features == null) </span>
+<span class="nc" id="L81">				throw new IllegalArgumentException(&quot;A room record is missing its name/features&quot;);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">			for (RoomFeature feature : features) {</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">				if (feature == null) throw new IllegalArgumentException(&quot;A room record has an empty feature&quot;);</span>
+<span class="fc" id="L84">			}</span>
+<span class="fc" id="L85">			features = List.copyOf(features);</span>
+<span class="fc" id="L86">		}</span>
+	}
+	
+    /**
+     * A saved student availability
+     * @param studentId the student the intervals belong to
+     * @param intervals the student's intervals (validated by TimeInterval when read)
+     */
+	public record AvailabilityData(int studentId, List&lt;TimeInterval&gt; intervals) {
+<span class="fc" id="L95">		public AvailabilityData {</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">			if (intervals == null)</span>
+<span class="nc" id="L97">				throw new IllegalArgumentException(&quot;An availability record is missing its intervals&quot;);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">			for (TimeInterval interval : intervals) {</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">				if (interval == null) throw new IllegalArgumentException(&quot;An availability record has an empty interval&quot;);</span>
+<span class="fc" id="L100">			}</span>
+<span class="fc" id="L101">			intervals = List.copyOf(intervals);</span>
+<span class="fc" id="L102">		}</span>
+	}
+	
+    /**
+     * A saved event
+     * @param id the event's ID
+     * @param plan the planning fields (validated by EventDraft when read)
+     * @param status DRAFT, SCHEDULED or CANCELLED
+     * @param responses each invitee's response, keyed by student ID
+     * @param roomId the reserved room's ID, null if there is none
+     * @param scheduled the scheduled date and time, null if there is none
+     */
+	public record EventData(int id, EventDraft plan, EventStatus status, Map&lt;Integer, Response&gt; responses, Integer roomId, TimeInterval scheduled) {
+<span class="fc" id="L115">		public EventData {</span>
+<span class="pc bpc" id="L116" title="3 of 6 branches missed.">			if (plan == null || status == null || responses == null)</span>
+<span class="nc" id="L117">				throw new IllegalArgumentException(&quot;An event record is missing its plan/status/response&quot;);</span>
+			//Copy in order so the saved file lists responses in invitee order
+<span class="fc" id="L119">			responses = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(responses));</span>
+<span class="fc" id="L120">		}</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

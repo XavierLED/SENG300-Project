@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.event</a> &gt; <span class="el_source">EventManager.java</span></div><h1>EventManager.java</h1><pre class="source lang-java linenums">package com.team9.event;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
+ 
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
+
+/**
+ * Creates, edits, and looks up events for CampusPlan.
+ * EventManager
+ */
+public class EventManager implements CommitmentChecker {
+    private final IntPredicate studentExists;
+<span class="fc" id="L25">    private final Map&lt;Integer, Event&gt; events = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L26">    private int nextId = 1;</span>
+
+    /**
+     * Creates a manager with no events
+     * @param studentExists wether or not a student exists
+     */
+<span class="fc" id="L32">    public EventManager(IntPredicate studentExists) {</span>
+<span class="fc" id="L33">        this.studentExists = studentExists;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * Checks that every invitee is an existing student
+     * @param draft the draft to check
+     * @throws IllegalArgumentException if any invitee ID is unknown
+     */
+    private void checkReferences(EventDraft draft) {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (int studentId : draft.invitees())</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (!studentExists.test(studentId)) throw new IllegalArgumentException(&quot;Unknown student ID: &quot; + studentId);</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Creates a new draft event
+     * @param draft the planning fields
+     * @return the new event
+     * @throws IllegalArgumentException if the draft is null or an invitee does not exist
+     */
+    public Event createDraft(EventDraft draft) throws IllegalArgumentException {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (draft == null) throw new IllegalArgumentException(&quot;Draft is required&quot;);</span>
+<span class="fc" id="L54">        checkReferences(draft);</span>
+<span class="fc" id="L55">        Event event = new Event(nextId, draft);</span>
+<span class="fc" id="L56">        events.put(nextId, event);</span>
+<span class="fc" id="L57">        nextId++;</span>
+<span class="fc" id="L58">        return event;</span>
+    }
+    
+    /**
+     * Rebuilds an event exactly as it was saved, keeping its ID. Used by the storage layer when loading (FR-03)
+     * Everything is validated BEFORE anything is stored, so bad record changes nothing (NFR-02)
+     * After a successful restore, new events get IDs larger than every restored ID
+     * 
+     * @param id, the saved ID of the event, must be positive and not already in use
+     * @param plan, the saved planning fields
+     * @param status, the saved status
+     * @param responses, the saved responses, must contain exactly one non-null response per invitee
+     * @param room, the saved room, null if none. Must be given together with 'scheduled'
+     * @param scheduled, the saved date/time. Null if none. Must fit plan's duration/date window
+     * @return the restored event
+     * @throws IllegalArgumentException if ID is invalid/duplicated, anything needed is null/doesn't exist, etc.
+     */
+    public Event restoreEvent(int id, EventDraft plan, EventStatus status, Map&lt;Integer, Response&gt; responses, Room room, TimeInterval scheduled) throws IllegalArgumentException {
+<span class="fc bfc" id="L76" title="All 2 branches covered.">    	if (id &lt; 1) throw new IllegalArgumentException(&quot;Event ID must be positive &quot; + id);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">    	if (events.containsKey(id)) throw new IllegalArgumentException(&quot;Duplicate event ID: &quot; + id);</span>
+<span class="fc bfc" id="L78" title="All 6 branches covered.">    	if (plan == null || status == null || responses == null) {</span>
+<span class="fc" id="L79">    		throw new IllegalArgumentException(&quot;Plan, status, responses are all required&quot;);</span>
+    	}
+<span class="fc" id="L81">    	checkReferences(plan);</span>
+    	
+    	//Responses must cover exactly the invitees, with no null keys/values
+<span class="fc bfc" id="L84" title="All 2 branches covered.">    	for (Map.Entry&lt;Integer, Response&gt; entry : responses.entrySet()) {</span>
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">    		if (entry.getKey() == null || entry.getValue() == null)</span>
+<span class="fc" id="L86">    			throw new IllegalArgumentException(&quot;Responses may not contain null&quot;);</span>
+<span class="fc" id="L87">    	}</span>
+    	
+    	//Status, room and time must agree with each other
+<span class="fc" id="L90">    	Set&lt;Integer&gt; invitees = new HashSet&lt;&gt;(plan.invitees());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">    	if (!invitees.equals(responses.keySet())) </span>
+<span class="fc" id="L92">    		throw new IllegalArgumentException(&quot;Responses must cover exactly the invited students&quot;);</span>
+    	
+<span class="fc bfc" id="L94" title="All 6 branches covered.">    	if ((room == null) != (scheduled == null)) </span>
+<span class="fc" id="L95">    		throw new IllegalArgumentException(&quot;Room and schedule time must be given together&quot;);</span>
+<span class="fc bfc" id="L96" title="All 4 branches covered.">    	if (status == EventStatus.SCHEDULED &amp;&amp; room == null)</span>
+<span class="fc" id="L97">    		throw new IllegalArgumentException(&quot;A SCHEDULED event needs a room and a scheduled time&quot;);</span>
+<span class="fc bfc" id="L98" title="All 4 branches covered.">    	if (status == EventStatus.DRAFT &amp;&amp; room != null)</span>
+<span class="fc" id="L99">    		throw new IllegalArgumentException(&quot;A DRAFT event cannot have a room or a scheduled time&quot;);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">    	if (scheduled != null) {</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">    		if (scheduled.durationMinutes() != plan.durationMinutes())</span>
+<span class="fc" id="L102">    			throw new IllegalArgumentException(&quot;Scheduled time doesn't match the event duration&quot;);</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">    		if (scheduled.date().isBefore(plan.windowStart()) || scheduled.date().isAfter(plan.windowEnd()))</span>
+<span class="fc" id="L104">    			throw new IllegalArgumentException(&quot;Scheduled date is outside the event's date window&quot;);</span>
+    	}
+    	
+    	//Everything is valid, now data is unchanged. Responses stored in invitee order
+<span class="fc" id="L108">    	Map&lt;Integer, Response&gt; ordered = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">    	for (int studentId : plan.invitees()) {</span>
+<span class="fc" id="L110">    		ordered.put(studentId, responses.get(studentId));</span>
+<span class="fc" id="L111">    	}</span>
+<span class="fc" id="L112">    	Event event = new Event(id, plan);</span>
+<span class="fc" id="L113">    	event.restore(status, ordered, room, scheduled);</span>
+<span class="fc" id="L114">    	events.put(id, event);</span>
+    	
+    	//Keep generated IDs unique after loading
+<span class="fc" id="L117">    	nextId = Math.max(nextId, id+1);</span>
+<span class="fc" id="L118">    	return event;</span>
+    }
+
+    /**
+     * Replaces the plan of a draft event. Responses are reset to PENDING for the new invitee list.
+     * @param id the ID of the event to edit
+     * @param draft the new planning fields
+     * @return the edited event
+     * @throws IllegalArgumentException if the event is unknown or not a draft, the draft is null,
+     * or an invitee does not exist
+     */
+    public Event editDraft(int id, EventDraft draft) throws IllegalArgumentException {
+<span class="fc" id="L130">        Event event = events.get(id);</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (event == null) throw new IllegalArgumentException(&quot;Unknown event ID: &quot; + id);</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (event.getStatus() != EventStatus.DRAFT)</span>
+<span class="fc" id="L133">            throw new IllegalArgumentException(&quot;Only DRAFT events can be edited, but event &quot; + id + &quot; is &quot; + event.getStatus());</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (draft == null) throw new IllegalArgumentException(&quot;Draft is required&quot;);</span>
+<span class="fc" id="L135">        checkReferences(draft);</span>
+<span class="fc" id="L136">        event.replacePlan(draft);</span>
+<span class="fc" id="L137">        return event;</span>
+    }
+    
+    /**
+     * Records one invitee's response, this checks only the rules that belong to the event itself.
+     * It doesn't check availability or clashes with other events
+     * @param eventId, the ID of the event
+     * @param studentId, the invitee answering
+     * @param response, the new response
+     * @return true if the response changed, false if it already had a value
+     * @throws IllegalArgumentException if the event is unknown, cancelled, response is null, student not invited, or ACCEPTED is set on event that isn't SCHEDULED
+     */
+    public boolean recordResponse(int eventId, int studentId, Response response) throws IllegalArgumentException {
+<span class="fc" id="L150">    	Event event = events.get(eventId);</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">    	if (event == null) throw new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId);</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">    	if (response == null) throw new IllegalArgumentException(&quot;A response is required&quot;);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">    	if (event.getStatus() == EventStatus.CANCELLED)</span>
+<span class="fc" id="L154">    		throw new IllegalArgumentException(&quot;Event &quot; + eventId + &quot; is cancelled, its responses cannot be changed&quot;);</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">    	if (!event.getResponses().containsKey(studentId))</span>
+<span class="nc" id="L156">    		throw new IllegalArgumentException(&quot;Student &quot; + studentId + &quot; is not invited to event &quot; + eventId);</span>
+<span class="fc bfc" id="L157" title="All 4 branches covered.">    	if (response == Response.ACCEPTED &amp;&amp; event.getStatus() != EventStatus.SCHEDULED)</span>
+<span class="fc" id="L158">    		throw new IllegalArgumentException(&quot;A student can only accept a SCHEDULED event, but event is &quot; + event.getStatus());</span>
+<span class="pc bpc" id="L159" title="1 of 4 branches missed.">    	if (response == Response.ACCEPTED &amp;&amp; event.getStatus() != EventStatus.SCHEDULED)</span>
+<span class="nc" id="L160">    		throw new IllegalArgumentException();</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">    	if (event.getResponses().get(studentId) == response) return false;</span>
+    	
+<span class="fc" id="L163">    	event.setResponse(studentId, response);</span>
+<span class="fc" id="L164">    	return true;</span>
+    }
+
+    /**
+     * Find an event by ID
+     * @param id the ID of the event
+     * @return the matching event, empty if it doesn't exist
+     */
+    public Optional&lt;Event&gt; getEvent(int id) {
+<span class="fc" id="L173">        return Optional.ofNullable(events.get(id));</span>
+    }
+
+    /**
+     * Gets every event
+     * @return a list of all events ordered by ID ascending
+     */
+    public List&lt;Event&gt; getAll() {
+<span class="fc" id="L181">        return List.copyOf(events.values());</span>
+    }
+
+
+    /**
+     * Finds an event or throws IllegalArgumentException.
+     * @param id the event ID
+     * @return the event
+     * @throws IllegalArgumentException if there is no event with that ID
+     */
+    private Event require(int id) {
+<span class="fc" id="L192">        Event event = events.get(id);</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (event == null) throw new IllegalArgumentException(&quot;Unknown event ID: &quot; + id);</span>
+<span class="fc" id="L194">        return event;</span>
+    }
+
+    @Override
+    public List&lt;Event&gt; acceptedEventsDuring(int studentId, TimeInterval interval) {
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">        if (interval == null) throw new IllegalArgumentException(&quot;Interval is required&quot;);</span>
+<span class="fc" id="L200">        return events.values().stream()</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">                .filter(e -&gt; e.getStatus() == EventStatus.SCHEDULED)</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">                .filter(e -&gt; e.getResponses().get(studentId) == Response.ACCEPTED)</span>
+<span class="fc" id="L203">                .filter(e -&gt; e.getScheduled().map(slot -&gt; slot.overlaps(interval)).orElse(false))</span>
+<span class="fc" id="L204">                .toList();</span>
+    }
+
+    /**
+     * Lists events by date (FR-07), optionally only one status and/or only one date.
+     * An event with a scheduled time is placed at its scheduled date and start time. An event with no
+     * scheduled time (such as a draft) is placed at the start of its date window, before any event
+     * scheduled on that same day. Ties are broken by ID, so the order never changes between calls.
+     * @param status the status to keep, or null to keep every status
+     * @param date the date to keep, or null to keep every date. An event with a scheduled time is on its
+     * scheduled date. An event with no scheduled time is on every day of its date window.
+     * @return the matching events, earliest first
+     */
+    public List&lt;Event&gt; listByDate(EventStatus status, LocalDate date) {
+<span class="fc" id="L218">        return events.values().stream()</span>
+<span class="fc bfc" id="L219" title="All 4 branches covered.">                .filter(event -&gt; status == null || event.getStatus() == status)</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">                .filter(event -&gt; date == null || isOn(event, date))</span>
+<span class="fc" id="L221">                .sorted(Comparator.comparing(EventManager::sortTime).thenComparingInt(Event::getID))</span>
+<span class="fc" id="L222">                .toList();</span>
+    }
+
+    /**
+     * Checks whether an invited person can attend a slot and they  havent accepted another event
+     * @param studentId the invitee
+     * @param slot the proposed date/time
+     * @param isAvailable whether the student's availability covers the slot
+     * @return true if the invitee is eligible
+     */
+    private boolean isEligible(int studentId, TimeInterval slot, BiPredicate&lt;Integer, TimeInterval&gt; isAvailable) {
+<span class="fc bfc" id="L233" title="All 4 branches covered.">        return isAvailable.test(studentId, slot) &amp;&amp; acceptedEventsDuring(studentId, slot).isEmpty();</span>
+    }
+
+    /**
+     * Confirms a chosen room and time for a draft event.
+     *
+     * @param eventId the draft event to schedule
+     * @param room the chosen room
+     * @param slot the chosen date and start/end time
+     * @param isAvailable whether a student's availability covers a slot (from AvailabilityManager)
+     * @return the scheduled event
+     * @throws IllegalArgumentException if the event is unknown or an argument is null
+     * @throws IllegalStateException if the event is not a DRAFT, or the choice is out of date or breaks a rule:
+     * wrong duration, outside the date window, room too small, missing a feature, room already booked,
+     * or not enough eligible invitees
+     */
+    public Event confirm(int eventId, Room room, TimeInterval slot, BiPredicate&lt;Integer, TimeInterval&gt; isAvailable) {
+<span class="fc" id="L250">        Event event = require(eventId);</span>
+<span class="pc bpc" id="L251" title="1 of 6 branches missed.">        if (room == null || slot == null || isAvailable == null)</span>
+<span class="fc" id="L252">            throw new IllegalArgumentException(&quot;Room, time and availability are required&quot;);</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        if (event.getStatus() == EventStatus.CANCELLED)</span>
+<span class="fc" id="L254">            throw new IllegalStateException(&quot;Event &quot; + eventId + &quot; is cancelled and cannot be scheduled again&quot;);</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (event.getStatus() != EventStatus.DRAFT)</span>
+<span class="fc" id="L256">            throw new IllegalStateException(&quot;Only DRAFT events can be confirmed, but event &quot; + eventId + &quot; is &quot; + event.getStatus());</span>
+
+<span class="fc" id="L258">        EventDraft plan = event.getPlan();</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        if (slot.durationMinutes() != plan.durationMinutes())</span>
+<span class="fc" id="L260">            throw new IllegalStateException(&quot;The chosen time lasts &quot; + slot.durationMinutes()</span>
+<span class="fc" id="L261">                    + &quot; minutes but the event needs &quot; + plan.durationMinutes());</span>
+<span class="pc bpc" id="L262" title="1 of 4 branches missed.">        if (slot.date().isBefore(plan.windowStart()) || slot.date().isAfter(plan.windowEnd()))</span>
+<span class="fc" id="L263">            throw new IllegalStateException(&quot;The chosen date &quot; + slot.date() + &quot; is outside the event's window &quot;</span>
+<span class="fc" id="L264">                    + plan.windowStart() + &quot; to &quot; + plan.windowEnd());</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        if (room.getCapacity() &lt; plan.invitees().size())</span>
+<span class="fc" id="L266">            throw new IllegalStateException(room.getName() + &quot; holds &quot; + room.getCapacity()</span>
+<span class="fc" id="L267">                    + &quot; but the event invites &quot; + plan.invitees().size());</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (!room.getFeatures().containsAll(plan.requiredFeatures()))</span>
+<span class="fc" id="L269">            throw new IllegalStateException(room.getName() + &quot; is missing a required feature (needs &quot;</span>
+<span class="fc" id="L270">                    + plan.requiredFeatures() + &quot;, has &quot; + room.getFeatures() + &quot;)&quot;);</span>
+
+<span class="fc bfc" id="L272" title="All 2 branches covered.">        for (Event other : events.values()) {</span>
+<span class="fc bfc" id="L273" title="All 4 branches covered.">            if (other.getID() == eventId || other.getStatus() != EventStatus.SCHEDULED) continue;</span>
+<span class="fc" id="L274">            boolean sameRoom = other.getRoom().map(room::equals).orElse(false);</span>
+<span class="fc" id="L275">            boolean overlaps = other.getScheduled().map(slot::overlaps).orElse(false);</span>
+<span class="fc bfc" id="L276" title="All 4 branches covered.">            if (sameRoom &amp;&amp; overlaps)</span>
+<span class="fc" id="L277">                throw new IllegalStateException(room.getName() + &quot; is already booked at that time by event &quot;</span>
+<span class="fc" id="L278">                        + other.getID() + &quot; (&quot; + other.getPlan().title() + &quot;, &quot; + other.getScheduled().get() + &quot;)&quot;);</span>
+<span class="fc" id="L279">        }</span>
+
+<span class="fc" id="L281">        long eligible = plan.invitees().stream().filter(id -&gt; isEligible(id, slot, isAvailable)).count();</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">        if (eligible &lt; plan.minAttendance())</span>
+<span class="fc" id="L283">            throw new IllegalStateException(&quot;Only &quot; + eligible + &quot; of &quot; + plan.invitees().size()</span>
+<span class="fc" id="L284">                    + &quot; invitees can attend at &quot; + slot + &quot;, but the minimum is &quot; + plan.minAttendance());</span>
+
+        // Every check passed, only now does anything change
+<span class="fc" id="L287">        event.schedule(room, slot);</span>
+<span class="fc" id="L288">        return event;</span>
+    }
+
+    /**
+     * Cancels an event, The event, its room/time, and its responses are kept as a record, but the room and
+     * the invited people's accepted time are freed up because conflict checks only count SCHEDULED events.
+     *
+     * @param eventId the event to cancel
+     * @return the cancelled event
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is already cancelled
+     */
+    public Event cancel(int eventId) {
+<span class="fc" id="L301">        Event event = require(eventId);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        if (event.getStatus() == EventStatus.CANCELLED)</span>
+<span class="fc" id="L303">            throw new IllegalStateException(&quot;Event &quot; + eventId + &quot; is already cancelled&quot;);</span>
+<span class="fc" id="L304">        event.cancel();</span>
+<span class="fc" id="L305">        return event;</span>
+    }
+
+    // ------------------------------------------------------------------ FR-08: undo support
+
+    /**
+     * Removes a draft event again. Used only to undo the creation of a draft (FR-08), so the draft must
+     * not have been scheduled or cancelled. If it was the most recently created event its ID is handed out again.
+     * @param eventId the draft to remove
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is not a DRAFT
+     */
+    public void removeDraft(int eventId) {
+<span class="fc" id="L318">        Event event = require(eventId);</span>
+<span class="pc bpc" id="L319" title="1 of 2 branches missed.">        if (event.getStatus() != EventStatus.DRAFT)</span>
+<span class="nc" id="L320">            throw new IllegalStateException(&quot;Only a DRAFT event can be removed, but event &quot; + eventId + &quot; is &quot; + event.getStatus());</span>
+<span class="fc" id="L321">        events.remove(eventId);</span>
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">        if (eventId == nextId - 1) nextId = eventId;</span>
+<span class="fc" id="L323">    }</span>
+
+    /**
+     * Copies the current state of an event so it can be put back later
+     * @param eventId the event
+     * @return the snapshot
+     * @throws IllegalArgumentException if the event is unknown
+     */
+    public EventSnapshot snapshot(int eventId) {
+<span class="fc" id="L332">        return EventSnapshot.of(require(eventId));</span>
+    }
+
+    /**
+     * Puts an event back exactly as it was when the snapshot was taken
+     * @param snapshot a snapshot from snapshot(int)
+     * @throws IllegalArgumentException if the snapshot is null or its event is unknown
+     */
+    public void restoreSnapshot(EventSnapshot snapshot) {
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">        if (snapshot == null) throw new IllegalArgumentException(&quot;Snapshot is required&quot;);</span>
+<span class="fc" id="L342">        Event event = require(snapshot.eventId());</span>
+<span class="fc" id="L343">        event.replacePlan(snapshot.plan());</span>
+<span class="fc" id="L344">        event.restore(snapshot.status(), snapshot.responses(), snapshot.room(), snapshot.scheduled());</span>
+<span class="fc" id="L345">    }</span>
+
+    /**
+     * Checks whether an event falls on a date
+     * @param event the event
+     * @param date the date
+     * @return true if it is scheduled on that date, or it has no scheduled time and the date is in its window
+     */
+    private static boolean isOn(Event event, LocalDate date) {
+<span class="fc" id="L354">        return event.getScheduled()</span>
+<span class="fc" id="L355">                .map(slot -&gt; slot.date().equals(date))</span>
+<span class="fc bfc" id="L356" title="All 4 branches covered.">                .orElse(!date.isBefore(event.getPlan().windowStart()) &amp;&amp; !date.isAfter(event.getPlan().windowEnd()));</span>
+    }
+
+    /**
+     * Gets the time an event is sorted by in listByDate
+     * @param event the event
+     * @return its scheduled start, or the first day of its window at midnight if it has no scheduled time
+     */
+    private static LocalDateTime sortTime(Event event) {
+<span class="fc" id="L365">        return event.getScheduled()</span>
+<span class="fc" id="L366">                .map(slot -&gt; slot.date().atTime(slot.start()))</span>
+<span class="fc" id="L367">                .orElse(event.getPlan().windowStart().atStartOfDay());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
