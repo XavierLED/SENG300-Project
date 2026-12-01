@@ -1,5 +1,8 @@
 package com.team9.app;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -10,7 +13,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntPredicate;
 
+import com.team9.event.Event;
 import com.team9.event.EventManager;
+import com.team9.event.EventStatus;
+import com.team9.export.RosterCsv;
 import com.team9.room.Room;
 import com.team9.room.RoomCatalogue;
 import com.team9.room.RoomFeature;
@@ -114,7 +120,33 @@ public class CampusPlanApp {
 	public boolean isEmpty() {
 		return students.getAll().isEmpty() && rooms.getAll().isEmpty() & availability.getAll().isEmpty() && events.getAll().isEmpty();
 	}
-	
+
+    /**
+     * Lists events by date, earliest first (FR-07)
+     * @param status only list events with this status, or null for every status
+     * @param date only list events on this date, or null for every date
+     * (an event with no scheduled time counts as on every day of its date window)
+     * @return the events in date order, ties broken by ID
+     */
+	public List<Event> listEvents(EventStatus status, LocalDate date) {
+		return events.listByDate(status, date);
+	}
+
+    /**
+     * Exports one event's roster as a UTF-8 CSV file (FR-07).
+     * This only reads data, so it is not a mutation and does not go into undo/redo.
+     * @param eventId the event to export
+     * @param file where to write the CSV (replaced if it exists)
+     * @return the absolute path of the written file
+     * @throws IllegalArgumentException if the event doesn't exist or the file is null
+     * @throws IOException if the file can't be written
+     */
+	public Path exportRoster(int eventId, Path file) throws IOException {
+		Event event = events.getEvent(eventId)
+				.orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
+		return RosterCsv.write(event, students::getStudent, file);
+	}
+
     /**
      * Saves everything to the store
      * @throws StorageException if the data cannot be written (the previous save is left untouched), 
