@@ -54,6 +54,9 @@ public class EventManager implements CommitmentChecker {
         checkReferences(draft);
         Event event = new Event(nextId, draft);
         events.put(nextId, event);
+        history.newAction(OperationType.CREATE,
+        () -> this.cancel(nextId),
+        () -> this.restoreEvent(id, draft, EventStatus.DRAFT, event.responses, null, null));
         nextId++;
         return event;
     }
@@ -133,6 +136,9 @@ public class EventManager implements CommitmentChecker {
             throw new IllegalArgumentException("Only DRAFT events can be edited, but event " + id + " is " + event.getStatus());
         if (draft == null) throw new IllegalArgumentException("Draft is required");
         checkReferences(draft);
+        history.newAction(OperationType.EDIT, 
+        () -> this.editDraft(id, event),
+        () -> this.editDraft(id, draft));
         event.replacePlan(draft);
         return event;
     }
@@ -301,6 +307,9 @@ public class EventManager implements CommitmentChecker {
         Event event = require(eventId);
         if (event.getStatus() == EventStatus.CANCELLED)
             throw new IllegalStateException("Event " + eventId + " is already cancelled");
+        history.newAction(OperationType.DELETE
+        () -> this.createDraft(event),
+        () -> this.cancel(eventId));
         event.cancel();
         return event;
     }
