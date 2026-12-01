@@ -3,6 +3,7 @@ import org.junit.jupiter.api.Test;
 
 import com.team9.event.EventManager;
 import com.team9.room.RoomCatalogue;
+import com.team9.scheduler.Scheduler;
 import com.team9.student.StudentManager;
 import com.team9.time.AvailabilityManager;
 
@@ -11,6 +12,7 @@ public class SchedulerAcceptanceTests {
     private RoomCatalogue catalogue;
     private AvailabilityManager availabilityManager;
     private StudentManager studentManager = StudentManager.getManager();
+    private Scheduler scheduler;
 
     @BeforeEach
     void setup() {
@@ -18,6 +20,7 @@ public class SchedulerAcceptanceTests {
         catalogue = new RoomCatalogue();
         availabilityManager = new AvailabilityManager((id) -> studentManager.getStudent(id) != null);
         studentManager.reset();
+        scheduler = new Scheduler(manager, catalogue, availabilityManager);
     }
 
     @Test

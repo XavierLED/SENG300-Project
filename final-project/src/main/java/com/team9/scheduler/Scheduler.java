@@ -42,9 +42,8 @@ public class Scheduler {
 
     /**
      * Finds valid room candidates for an event
-     * 
      * @param event This event should have an event draft attached to it.
-     * @return
+     * @return A 
      */
     public List<SchedulingCandidate> findCandidates(Event event) {
         List<SchedulingCandidate> foundCandidates = new ArrayList<>();
@@ -67,7 +66,7 @@ public class Scheduler {
                         if(eventManager.getAll().stream().anyMatch((testEvents)-> testEvents.getID() != event.getID() && testEvents.getStatus() == EventStatus.SCHEDULED && testEvents.getResponses().containsKey(student.getID()) && testEvents.getResponses().get(student.getID()) == Response.ACCEPTED)) continue;
                         eligibleStudents.add(student);
                     }
-                    // No rooms have any scheduling conflicts by default
+                    // No rooms have any scheduling conflicts (hehe)
                     boolean roomAvailable = true;
                     // Check whether the entire candidate qualifies.
                     boolean accepted = roomValid
