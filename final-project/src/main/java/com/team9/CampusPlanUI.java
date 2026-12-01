@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
  
@@ -249,7 +248,8 @@ public class CampusPlanUI {
     				"Edit draft event",
     				"Confirm a room and time",
     				"Cancel event",
-    				"Export event roster (CSV)"
+    				"Export event roster (CSV)",
+    				"Record attendance response"
     			});
     		if (userChoice == -1)
     			break;
@@ -276,6 +276,9 @@ public class CampusPlanUI {
     				break;
     			case 6:
     				exportRoster();
+    				break;
+    			case 7:
+    				recordResponse();
     				break;
     			default:
     				break;
@@ -343,6 +346,37 @@ public class CampusPlanUI {
     		ConsoleUtil.waitForInput("That is not a valid file name: " + e.getMessage());
     	} catch (IllegalArgumentException | IOException e) {
     		ConsoleUtil.waitForInput("The roster was not exported: " + e.getMessage());
+    	}
+    }
+    
+    /**
+     * Records one invitee's response to an event (FR-06). AttendanceService enforces the rules (invitees only,
+     * ACCEPTED only on a scheduled event, available for the whole time, no clash), and a refusal changes nothing.
+     */
+    private void recordResponse() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	ConsoleUtil.waitForInput(describe(event));
+    	Student student = chooseStudent("Search for the invitee who is responding: ");
+    	if (student == null)
+    		return;
+    	int choice = ConsoleUtil.readChoice("Response from " + student.getName() + ":", "Invalid choice, try again",
+    			new String[] { "Accept", "Decline", "Back to pending" });
+    	if (choice == -1)
+    		return;
+    	Response response = switch (choice) {
+    		case 0 -> Response.ACCEPTED;
+    		case 1 -> Response.DECLINED;
+    		default -> Response.PENDING;
+    	};
+    	try {
+    		boolean changed = app.attendance().recordResponse(event.getID(), student.getID(), response);
+    		ConsoleUtil.waitForInput(changed
+    				? "Recorded: " + student.getName() + " - " + response
+    				: student.getName() + " already had that response, nothing changed.");
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput("Response not recorded: " + e.getMessage());
     	}
     }
     
@@ -525,12 +559,12 @@ public class CampusPlanUI {
     	event.getRoom().ifPresent(room -> text.append("Room: ").append(room.getName()).append('\n'));
     	event.getScheduled().ifPresent(slot -> text.append("Scheduled: ").append(slot).append('\n'));
     	
-    	text.append("Invitees and Reponses:");
-    	for (Map.Entry<Integer, Response> entry : event.getResponses().entrySet()) {
-    		int studentId = entry.getKey();
-    		Student student = app.students().getStudent(studentId);
-    		text.append("\n ").append(student == null ? "student " + studentId : student.getName()).append(" - ").append(entry.getValue());
-    	}
+    	// Responses and eligibility are reported separately (FR-06)
+    	text.append("Invitees:\n");
+    	text.append(app.attendance().summarize(event.getID()).describe(id -> {
+    		Student student = app.students().getStudent(id);
+    		return student == null ? "student " + id : student.getName();
+    	}));
     	
     	return text.toString();
     }
@@ -561,11 +595,12 @@ public class CampusPlanUI {
     							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining("\n")));
     					break;
     				case 1:
-    					app.availability().addInterval(student.getID(), readInterval());
+    					app.attendance().addAvailability(student.getID(), readInterval());
     					ConsoleUtil.waitForInput("Availability added.");
     					break;
     				case 2:
-    					app.availability().removeInterval(student.getID(), readInterval());
+    					// Through AttendanceService so removal is refused if it would break an accepted event
+    					app.attendance().removeAvailability(student.getID(), readInterval());
     					ConsoleUtil.waitForInput("Availability removed.");
     					break;
     				default:

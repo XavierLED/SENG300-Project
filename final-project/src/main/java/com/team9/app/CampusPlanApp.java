@@ -47,6 +47,7 @@ public class CampusPlanApp {
 	private RoomCatalogue rooms = new RoomCatalogue();
 	private AvailabilityManager availability = new AvailabilityManager(studentExists);
 	private EventManager events = new EventManager(studentExists);
+	private AttendanceService attendance = new AttendanceService(events, availability);
 	private boolean saveBlocked = false;
 	
     /**
@@ -77,6 +78,8 @@ public class CampusPlanApp {
 	public EventManager events() {
 		return events;
 	}
+	
+	public AttendanceService attendance() { return attendance; }
 	
     
     /**
@@ -118,7 +121,7 @@ public class CampusPlanApp {
      * @return true if there are no students, rooms, availability or events
      */
 	public boolean isEmpty() {
-		return students.getAll().isEmpty() && rooms.getAll().isEmpty() & availability.getAll().isEmpty() && events.getAll().isEmpty();
+		return students.getAll().isEmpty() && rooms.getAll().isEmpty() && availability.getAll().isEmpty() && events.getAll().isEmpty();
 	}
 
     /**
@@ -269,5 +272,6 @@ public class CampusPlanApp {
         rooms = newRooms;
         availability = newAvailability;
         events = newEvents;
+        attendance = new AttendanceService(events, availability); //load and loadSeed replace managers, so this is needed
 	}
 }
