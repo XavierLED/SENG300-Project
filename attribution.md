@@ -9,3 +9,5 @@
 10/27/26 - Marut Gonggraikij used generative ChatGPT AI to create a final README.md instruction file on how to set up the repo.
 
 11/30/26 - I Kulmaan Singh did not use AI for this iteration.
+
+12/01/26 - I Justin Speers did not use AI for this iteration.
