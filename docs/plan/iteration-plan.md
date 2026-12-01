@@ -35,7 +35,7 @@
 | List and export        | FR-07         | Kulmaan     | Events list by date and status; the CSV has the header `student_id,name,email,response` and handles commas, quotes and line breaks (tests)                       |
 | Undo/redo              | FR-08         | Xavier      | 20+ steps; a new action after undo clears redo; failed actions and exports aren't recorded (tests)                                                               |
 | Second design pattern  | none          | Justin      | Pattern implemented and tested; `pattern_catalogue.pdf` written                                                                                                  |
-| Release                | all           | Christopher | `p2` tag; P2 sample JSON kept for P3; `changelog.md`; 6-minute demo; known defects recorded with severity                                                        |
+| Release                | all           | Marut       | `p2` tag; P2 sample JSON kept for P3; `changelog.md`; 6-minute demo; known defects recorded with severity                                                        |
 
 ## P3: Change, harden, deliver (CR-01, CR-02)
 
