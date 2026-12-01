@@ -249,7 +249,7 @@ public class CampusPlanUI {
     				"Create draft event",
     				"Edit draft event",
     				"Confirm a room and time",
-    				"Cancel event"
+    				"Cancel event",
     				"Export event roster (CSV)"
     			});
     		if (userChoice == -1)
@@ -274,6 +274,7 @@ public class CampusPlanUI {
     				break;
     			case 5:
     				cancelEvent();
+    				break;
     			case 6:
     				exportRoster();
     				break;

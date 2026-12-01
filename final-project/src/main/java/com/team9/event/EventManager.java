@@ -174,6 +174,9 @@ public class EventManager implements CommitmentChecker {
                 .filter(e -> e.getStatus() == EventStatus.SCHEDULED)
                 .filter(e -> e.getResponses().get(studentId) == Response.ACCEPTED)
                 .filter(e -> e.getScheduled().map(slot -> slot.overlaps(interval)).orElse(false))
+                .toList();
+    }
+
     /**
      * Lists events by date (FR-07), optionally only one status and/or only one date.
      * An event with a scheduled time is placed at its scheduled date and start time. An event with no
@@ -298,7 +301,8 @@ public class EventManager implements CommitmentChecker {
         event.replacePlan(snapshot.plan());
         event.restore(snapshot.status(), snapshot.responses(), snapshot.room(), snapshot.scheduled());
     }
-}
+
+    /**
      * Checks whether an event falls on a date
      * @param event the event
      * @param date the date
