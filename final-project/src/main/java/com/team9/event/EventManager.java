@@ -1,5 +1,8 @@
 package com.team9.event;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -148,5 +151,46 @@ public class EventManager {
      */
     public List<Event> getAll() {
         return List.copyOf(events.values());
+    }
+
+    /**
+     * Lists events by date (FR-07), optionally only one status and/or only one date.
+     * An event with a scheduled time is placed at its scheduled date and start time. An event with no
+     * scheduled time (such as a draft) is placed at the start of its date window, before any event
+     * scheduled on that same day. Ties are broken by ID, so the order never changes between calls.
+     * @param status the status to keep, or null to keep every status
+     * @param date the date to keep, or null to keep every date. An event with a scheduled time is on its
+     * scheduled date. An event with no scheduled time is on every day of its date window.
+     * @return the matching events, earliest first
+     */
+    public List<Event> listByDate(EventStatus status, LocalDate date) {
+        return events.values().stream()
+                .filter(event -> status == null || event.getStatus() == status)
+                .filter(event -> date == null || isOn(event, date))
+                .sorted(Comparator.comparing(EventManager::sortTime).thenComparingInt(Event::getID))
+                .toList();
+    }
+
+    /**
+     * Checks whether an event falls on a date
+     * @param event the event
+     * @param date the date
+     * @return true if it is scheduled on that date, or it has no scheduled time and the date is in its window
+     */
+    private static boolean isOn(Event event, LocalDate date) {
+        return event.getScheduled()
+                .map(slot -> slot.date().equals(date))
+                .orElse(!date.isBefore(event.getPlan().windowStart()) && !date.isAfter(event.getPlan().windowEnd()));
+    }
+
+    /**
+     * Gets the time an event is sorted by in listByDate
+     * @param event the event
+     * @return its scheduled start, or the first day of its window at midnight if it has no scheduled time
+     */
+    private static LocalDateTime sortTime(Event event) {
+        return event.getScheduled()
+                .map(slot -> slot.date().atTime(slot.start()))
+                .orElse(event.getPlan().windowStart().atStartOfDay());
     }
 }
