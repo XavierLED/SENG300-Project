@@ -1,4 +1,5 @@
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.team9.event.EventManager;
 import com.team9.room.RoomCatalogue;
@@ -10,11 +11,42 @@ public class SchedulerAcceptanceTests {
     private RoomCatalogue catalogue;
     private AvailabilityManager availabilityManager;
     private StudentManager studentManager = StudentManager.getManager();
-    @BeforeEach 
+
+    @BeforeEach
     void setup() {
         manager = new EventManager(id -> id >= 1 && id <= 25);
         catalogue = new RoomCatalogue();
-        availabilityManager = new AvailabilityManager((id)->studentManager.getStudent(id) != null);
+        availabilityManager = new AvailabilityManager((id) -> studentManager.getStudent(id) != null);
+        studentManager.reset();
     }
+
+    @Test
+    void sixInviteesFiveEligible() {
+       
+    }
+
+    @Test
+    void fiveEligibleMinimumSix() {
+       
+    }
+
+    @Test
+    void roomCapacityFiveEventInvitesSix() {
+       
+    }
+
+    @Test
+    void adjacentReservationsAllowedButOverlapRejected() {
+        
+    }
+
+    @Test
+    void studentAcceptedOverlappingEvent() {
+       
+    }
+
+    @Test
+    void deterministicTieBreak() {
+       
     }
 }
