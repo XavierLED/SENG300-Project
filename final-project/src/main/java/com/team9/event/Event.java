@@ -101,6 +101,20 @@ public class Event {
     	this.scheduled = scheduled;
     }
 
+    // Reserves a room and time for this event and marks it SCHEDULED.
+    
+    void schedule(Room room, TimeInterval slot) {
+        this.status = EventStatus.SCHEDULED;
+        this.room = room;
+        this.scheduled = slot;
+    }
+
+    // Marks this event CANCELLED. The room, time, and responses are kept as a record
+     
+    void cancel() {
+        this.status = EventStatus.CANCELLED;
+    }
+
     /** Implements hashcode via ID */
     @Override
     public int hashCode() {
