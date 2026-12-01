@@ -1,5 +1,6 @@
 package com.team9;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import com.team9.app.CampusPlanApp;
 import com.team9.storage.JsonFileDataStore;
@@ -7,7 +8,9 @@ import com.team9.storage.StorageException;
 
 public class Main {
         static final Path DATA_FILE = Path.of("data", "campusplan.json");
-        static final Path SEED_FOLDER = Path.of("./final-project/sample-data");
+        static final Path SEED_FOLDER = Files.isDirectory(Path.of("sample-data"))
+                ? Path.of("sample-data")
+                : Path.of("final-project", "sample-data");
         
         public static void main(String[] args) {
         	CampusPlanApp app = new CampusPlanApp(new JsonFileDataStore(DATA_FILE));
