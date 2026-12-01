@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
  
 import com.team9.app.CampusPlanApp;
@@ -21,6 +22,8 @@ import com.team9.event.EventStatus;
 import com.team9.event.Response;
 import com.team9.room.Room;
 import com.team9.room.RoomFeature;
+import com.team9.scheduling.Suggestion;
+import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.JsonFileDataStore;
 import com.team9.storage.StorageException;
 import com.team9.student.Student;
@@ -76,8 +79,10 @@ public class CampusPlanUI {
         		new MenuChoice("Manage Students", this::studentMenu),
                 new MenuChoice("Manage Rooms", this::roomsMenu),
                 new MenuChoice("Manage Events", this::eventMenu),
-                new MenuChoice("Manage Availablility", this::availabilityMenu),
-                new MenuChoice("Load Data", this::dataMenu),
+                new MenuChoice("Manage Availability", this::availabilityMenu),
+                new MenuChoice("Undo last change", this::undoLast),
+                new MenuChoice("Redo last undone change", this::redoLast),
+                new MenuChoice("Save / Load Data", this::dataMenu),
         };
         String[] names = Arrays.stream(menuChoices).map(MenuChoice::name).toArray(String[]::new);
         for (;;) {
@@ -249,7 +254,8 @@ public class CampusPlanUI {
     				"Confirm a room and time",
     				"Cancel event",
     				"Export event roster (CSV)",
-    				"Record attendance response"
+    				"Record attendance response",
+    				"Suggest rooms and times (top 5)"
     			});
     		if (userChoice == -1)
     			break;
@@ -279,6 +285,9 @@ public class CampusPlanUI {
     				break;
     			case 7:
     				recordResponse();
+    				break;
+    			case 8:
+    				suggestRoomsAndTimes();
     				break;
     			default:
     				break;
@@ -371,7 +380,7 @@ public class CampusPlanUI {
     		default -> Response.PENDING;
     	};
     	try {
-    		boolean changed = app.attendance().recordResponse(event.getID(), student.getID(), response);
+    		boolean changed = app.recordResponse(event.getID(), student.getID(), response);
     		ConsoleUtil.waitForInput(changed
     				? "Recorded: " + student.getName() + " - " + response
     				: student.getName() + " already had that response, nothing changed.");
@@ -396,7 +405,7 @@ public class CampusPlanUI {
     	if (plan == null)
     		return;
     	try {
-    		Event event = app.events().createDraft(plan);
+    		Event event = app.createDraft(plan);
     		ConsoleUtil.waitForInput("Created draft event: \n" + event);
     	} catch (IllegalArgumentException e) {
     		ConsoleUtil.waitForInput(e.getMessage());
@@ -421,7 +430,7 @@ public class CampusPlanUI {
     	if (plan == null)
     		return;
     	try {
-    		app.events().editDraft(event.getID(), plan);
+    		app.editDraft(event.getID(), plan);
     		ConsoleUtil.waitForInput("Updated draft event:\n" + event);
     	} catch (IllegalArgumentException e) {
     		ConsoleUtil.waitForInput(e.getMessage());
@@ -568,6 +577,93 @@ public class CampusPlanUI {
     	
     	return text.toString();
     }
+    /**
+     * Finds the best rooms and times for a draft event (FR-04), explains each one, and lets the user confirm one.
+     * When nothing qualifies, shows the counts that explain why. All rules are in the app, not here.
+     */
+    private void suggestRoomsAndTimes() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+    	if (event.getStatus() != EventStatus.DRAFT) {
+    		ConsoleUtil.waitForInput("Only DRAFT events can be planned, but this event is " + event.getStatus());
+    		return;
+    	}
+
+    	SuggestionResult result;
+    	try {
+    		result = app.suggest(event.getID());
+    	} catch (IllegalArgumentException | IllegalStateException e) {
+    		ConsoleUtil.waitForInput("No suggestions could be made: " + e.getMessage());
+    		return;
+    	}
+    	if (result.isEmpty()) {
+    		ConsoleUtil.waitForInput(result.report().describe());
+    		return;
+    	}
+
+    	IntFunction<String> nameOf = id -> {
+    		Student student = app.students().getStudent(id);
+    		return student == null ? "student " + id : student.getName();
+    	};
+    	List<Suggestion> suggestions = result.suggestions();
+    	System.out.println("Best " + suggestions.size() + " of " + result.validCount() + " valid options for \""
+    			+ event.getPlan().title() + "\" (needs at least " + event.getPlan().minAttendance() + " attendees):");
+    	String[] choices = new String[suggestions.size()];
+    	for (int i = 0; i < suggestions.size(); i++) {
+    		Suggestion suggestion = suggestions.get(i);
+    		System.out.print((i + 1) + ". " + suggestion.describe(nameOf));
+    		choices[i] = suggestion.room().getName() + ", " + suggestion.slot() + " (" + suggestion.eligible().size() + " can attend)";
+    	}
+
+    	int choice = ConsoleUtil.readChoice("Choose an option to schedule it:", "Invalid choice, try again", choices);
+    	if (choice == -1)
+    		return;
+    	Suggestion picked = suggestions.get(choice);
+    	if (!ConsoleUtil.getConfirmation("Schedule \"" + event.getPlan().title() + "\" in " + picked.room().getName() + " at " + picked.slot() + "? (yes/no): ")) {
+    		ConsoleUtil.waitForInput("Nothing was scheduled.");
+    		return;
+    	}
+    	try {
+    		// The app checks every rule again, so an out-of-date suggestion is refused and nothing changes
+    		app.confirmEvent(event.getID(), picked.room().getID(), picked.slot());
+    		ConsoleUtil.waitForInput("Event scheduled:\n" + describe(event));
+    	} catch (IllegalArgumentException | IllegalStateException e) {
+    		ConsoleUtil.waitForInput("The event was not scheduled: " + e.getMessage() + "\nNothing was changed.");
+    	}
+    }
+
+    //--------------------------------------------UNDO / REDO--------------------------------------------------
+    /**
+     * Undoes the most recent change (FR-08). Data and reservations go back together.
+     */
+    private void undoLast() {
+    	if (app.nextUndo().isEmpty()) {
+    		ConsoleUtil.waitForInput("There is nothing to undo.");
+    		return;
+    	}
+    	try {
+    		ConsoleUtil.waitForInput("Undone: " + app.undo());
+    	} catch (RuntimeException e) {
+    		ConsoleUtil.waitForInput("Could not undo: " + e.getMessage());
+    	}
+    }
+
+    /**
+     * Applies the most recently undone change again (FR-08)
+     */
+    private void redoLast() {
+    	if (app.nextRedo().isEmpty()) {
+    		ConsoleUtil.waitForInput("There is nothing to redo.");
+    		return;
+    	}
+    	try {
+    		ConsoleUtil.waitForInput("Redone: " + app.redo());
+    	} catch (RuntimeException e) {
+    		ConsoleUtil.waitForInput("Could not redo: " + e.getMessage());
+    	}
+    }
+
     //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
     /**
      * Seperate menu to manage the availability of individual students
@@ -595,13 +691,15 @@ public class CampusPlanUI {
     							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining("\n")));
     					break;
     				case 1:
-    					app.attendance().addAvailability(student.getID(), readInterval());
-    					ConsoleUtil.waitForInput("Availability added.");
+    					ConsoleUtil.waitForInput(app.addAvailability(student.getID(), readInterval())
+    							? "Availability added."
+    							: "That time was already available, nothing changed.");
     					break;
     				case 2:
     					// Through AttendanceService so removal is refused if it would break an accepted event
-    					app.attendance().removeAvailability(student.getID(), readInterval());
-    					ConsoleUtil.waitForInput("Availability removed.");
+    					ConsoleUtil.waitForInput(app.removeAvailability(student.getID(), readInterval())
+    							? "Availability removed."
+    							: "That time was not available, nothing changed.");
     					break;
     				default:
     					break;

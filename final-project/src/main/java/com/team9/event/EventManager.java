@@ -54,9 +54,6 @@ public class EventManager implements CommitmentChecker {
         checkReferences(draft);
         Event event = new Event(nextId, draft);
         events.put(nextId, event);
-        history.newAction(OperationType.CREATE,
-        () -> this.cancel(nextId),
-        () -> this.restoreEvent(id, draft, EventStatus.DRAFT, event.responses, null, null));
         nextId++;
         return event;
     }
@@ -136,9 +133,6 @@ public class EventManager implements CommitmentChecker {
             throw new IllegalArgumentException("Only DRAFT events can be edited, but event " + id + " is " + event.getStatus());
         if (draft == null) throw new IllegalArgumentException("Draft is required");
         checkReferences(draft);
-        history.newAction(OperationType.EDIT, 
-        () -> this.editDraft(id, event),
-        () -> this.editDraft(id, draft));
         event.replacePlan(draft);
         return event;
     }
@@ -307,14 +301,26 @@ public class EventManager implements CommitmentChecker {
         Event event = require(eventId);
         if (event.getStatus() == EventStatus.CANCELLED)
             throw new IllegalStateException("Event " + eventId + " is already cancelled");
-        history.newAction(OperationType.DELETE
-        () -> this.createDraft(event),
-        () -> this.cancel(eventId));
         event.cancel();
         return event;
     }
 
     // ------------------------------------------------------------------ FR-08: undo support
+
+    /**
+     * Removes a draft event again. Used only to undo the creation of a draft (FR-08), so the draft must
+     * not have been scheduled or cancelled. If it was the most recently created event its ID is handed out again.
+     * @param eventId the draft to remove
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is not a DRAFT
+     */
+    public void removeDraft(int eventId) {
+        Event event = require(eventId);
+        if (event.getStatus() != EventStatus.DRAFT)
+            throw new IllegalStateException("Only a DRAFT event can be removed, but event " + eventId + " is " + event.getStatus());
+        events.remove(eventId);
+        if (eventId == nextId - 1) nextId = eventId;
+    }
 
     /**
      * Copies the current state of an event so it can be put back later

@@ -91,7 +91,7 @@ public class AttendanceService {
 		
 		if (!broken.isEmpty()) {
 			String list = broken.stream().map(e -> "event " + e.getID() + " \"" + e.getPlan().title() + "\" at " + e.getScheduled().orElseThrow()).collect(Collectors.joining("; "));
-			throw new IllegalArgumentException("Cannot remove that time, student " + studentId + " has accepted" + list + ". Change the response or cancel event first.");
+			throw new IllegalArgumentException("Cannot remove that time, student " + studentId + " has accepted " + list + ". Change the response or cancel event first.");
 		}
 		availability.removeInterval(studentId, interval);
 	}

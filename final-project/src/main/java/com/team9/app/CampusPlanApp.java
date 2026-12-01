@@ -14,12 +14,18 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 
 import com.team9.event.Event;
+import com.team9.event.EventDraft;
 import com.team9.event.EventManager;
 import com.team9.event.EventStatus;
+import com.team9.event.Response;
 import com.team9.export.RosterCsv;
+import com.team9.history.History;
+import com.team9.history.OperationType;
 import com.team9.room.Room;
 import com.team9.room.RoomCatalogue;
 import com.team9.room.RoomFeature;
+import com.team9.scheduling.SchedulingService;
+import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.AppData;
 import com.team9.storage.AppData.AvailabilityData;
 import com.team9.storage.AppData.EventData;
@@ -31,9 +37,13 @@ import com.team9.student.StudentManager;
 import com.team9.time.AvailabilityManager;
 import com.team9.time.StudentAvailability;
 import com.team9.time.TimeInterval;
+import com.team9.undo.AvailabilityCommand;
 import com.team9.undo.CancelEventCommand;
 import com.team9.undo.Command;
 import com.team9.undo.ConfirmEventCommand;
+import com.team9.undo.CreateDraftCommand;
+import com.team9.undo.EditDraftCommand;
+import com.team9.undo.RecordResponseCommand;
 
 /**
  * The application-operations layer: owns the managers and the DataStore and connects them.
@@ -49,6 +59,8 @@ public class CampusPlanApp {
 	private EventManager events = new EventManager(studentExists);
 	private AttendanceService attendance = new AttendanceService(events, availability);
 	private boolean saveBlocked = false;
+	// Undo/redo for this session only, never saved (FR-08)
+	private final History history = new History();
 	
     /**
      * Creates an empty application that saves to and loads from the given store
@@ -83,12 +95,140 @@ public class CampusPlanApp {
 	
     
     /**
-     * Runs a user action. Only successful actions should be recorded for undo.
-     * FR-08: replace the body with history.run(command) once CommandHistory exists.
+     * Runs a user action and records it for undo. If the command throws, nothing has changed and nothing is
+     * recorded, so failed operations never enter the history (FR-08).
+     * @param type the kind of operation
      * @param command the action to run
      */
-    private void perform(Command command) {
+    private void perform(OperationType type, Command command) {
         command.execute();
+        record(type, command);
+    }
+
+    /**
+     * Puts an action that has already succeeded into the undo history. Undo reverses it, redo runs it again.
+     * @param type the kind of operation
+     * @param command the command that was run
+     */
+    private void record(OperationType type, Command command) {
+        history.newAction(type, command.describe(), command::undo, command::execute);
+    }
+
+    /**
+     * Creates a draft event. This can be undone.
+     * @param plan the planning fields
+     * @return the new event
+     * @throws IllegalArgumentException if the plan is null or an invitee does not exist (nothing changes)
+     */
+    public Event createDraft(EventDraft plan) {
+        CreateDraftCommand command = new CreateDraftCommand(this::events, plan);
+        perform(OperationType.CREATE, command);
+        return events.getEvent(command.createdId()).orElseThrow();
+    }
+
+    /**
+     * Replaces the plan of a draft event and resets its responses. This can be undone.
+     * @param eventId the draft to edit
+     * @param plan the new planning fields
+     * @return the edited event
+     * @throws IllegalArgumentException if the event is unknown or not a draft, or the plan is invalid (nothing changes)
+     */
+    public Event editDraft(int eventId, EventDraft plan) {
+        perform(OperationType.EDIT, new EditDraftCommand(this::events, eventId, plan));
+        return events.getEvent(eventId).orElseThrow();
+    }
+
+    /**
+     * Records an invitee's response, applying the eligibility rules (FR-06). This can be undone.
+     * Setting the response an invitee already has changes nothing and is not added to the history.
+     * @param eventId the event
+     * @param studentId the invitee
+     * @param response the new response
+     * @return true if the response changed
+     * @throws IllegalArgumentException if the response is refused (nothing changes)
+     */
+    public boolean recordResponse(int eventId, int studentId, Response response) {
+        RecordResponseCommand command = new RecordResponseCommand(this::attendance, this::events, eventId, studentId, response);
+        command.execute();
+        if (command.changed()) record(OperationType.EDIT, command);
+        return command.changed();
+    }
+
+    /**
+     * Adds available time for a student. This can be undone. Adding time that is already available changes
+     * nothing and is not added to the history.
+     * @param studentId the student
+     * @param interval the time to add
+     * @return true if the availability changed
+     * @throws IllegalArgumentException if the student is unknown or the interval is null (nothing changes)
+     */
+    public boolean addAvailability(int studentId, TimeInterval interval) {
+        AvailabilityCommand command = new AvailabilityCommand(this::attendance, this::availability,
+                AvailabilityCommand.Kind.ADD, studentId, interval);
+        command.execute();
+        if (command.changed()) record(OperationType.EDIT, command);
+        return command.changed();
+    }
+
+    /**
+     * Removes available time for a student, unless an ACCEPTED event needs it (FR-06). This can be undone.
+     * @param studentId the student
+     * @param interval the time to remove
+     * @return true if the availability changed
+     * @throws IllegalArgumentException if the student is unknown, the interval is null, or an accepted event
+     * would be broken (nothing changes)
+     */
+    public boolean removeAvailability(int studentId, TimeInterval interval) {
+        AvailabilityCommand command = new AvailabilityCommand(this::attendance, this::availability,
+                AvailabilityCommand.Kind.REMOVE, studentId, interval);
+        command.execute();
+        if (command.changed()) record(OperationType.EDIT, command);
+        return command.changed();
+    }
+
+    /**
+     * Finds the best rooms and times for a draft event (FR-04). Reads only, so it is not added to the history.
+     * @param eventId the draft event
+     * @return up to five suggestions, or the counts that explain why there are none
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is not a DRAFT
+     */
+    public SuggestionResult suggest(int eventId) {
+        Event event = events.getEvent(eventId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
+        return new SchedulingService(events::getAll, rooms::getAll, availability::get).suggest(event);
+    }
+
+    /**
+     * Reverses the most recent change (FR-08). Data and reservations go back together.
+     * @return a description of what was undone
+     * @throws IllegalStateException if there is nothing to undo
+     */
+    public String undo() {
+        String description = history.nextUndoDescription().orElseThrow(() -> new IllegalStateException("Nothing to undo"));
+        history.undo();
+        return description;
+    }
+
+    /**
+     * Applies the most recently undone change again (FR-08)
+     * @return a description of what was redone
+     * @throws IllegalStateException if there is nothing to redo
+     */
+    public String redo() {
+        String description = history.nextRedoDescription().orElseThrow(() -> new IllegalStateException("Nothing to redo"));
+        history.redo();
+        return description;
+    }
+
+    /** @return a description of the change undo() would reverse, or empty if there is none */
+    public Optional<String> nextUndo() {
+        return history.nextUndoDescription();
+    }
+
+    /** @return a description of the change redo() would apply, or empty if there is none */
+    public Optional<String> nextRedo() {
+        return history.nextRedoDescription();
     }
 
     /**
@@ -102,7 +242,7 @@ public class CampusPlanApp {
      */
     public void confirmEvent(int eventId, int roomId, TimeInterval slot) {
         Room room = rooms.getRoom(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room ID: " + roomId));
-        perform(new ConfirmEventCommand(this::events, eventId, room, slot,
+        perform(OperationType.EDIT, new ConfirmEventCommand(this::events, eventId, room, slot,
                 (studentId, s) -> availability.get(studentId).covers(s)));
     }
 
@@ -113,7 +253,7 @@ public class CampusPlanApp {
      * @throws IllegalStateException if the event is already cancelled
      */
     public void cancelEvent(int eventId) {
-        perform(new CancelEventCommand(this::events, eventId));
+        perform(OperationType.DELETE, new CancelEventCommand(this::events, eventId));
     }
 
     /**
@@ -273,5 +413,6 @@ public class CampusPlanApp {
         availability = newAvailability;
         events = newEvents;
         attendance = new AttendanceService(events, availability); //load and loadSeed replace managers, so this is needed
+        history.clear(); // old undo steps would refer to data that no longer exists
 	}
 }

@@ -2,6 +2,7 @@ package com.team9.history;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Optional;
 
 /**
  * Keeps the undo and redo history for the current session (FR-08). Nothing is saved to disk.
@@ -16,7 +17,7 @@ public class History {
     /**
      * One successful user mutation, with the steps to reverse it and to apply it again
      */
-    private record Action(OperationType type, Runnable undo, Runnable redo) {}
+    private record Action(OperationType type, String description, Runnable undo, Runnable redo) {}
 
     /**
      * Records a mutation. Call this only AFTER the operation has succeeded, so failed operations never
@@ -27,9 +28,21 @@ public class History {
      * @throws IllegalArgumentException if any argument is null
      */
     public void newAction(OperationType type, Runnable undo, Runnable redo) {
-        if (type == null || undo == null || redo == null)
-            throw new IllegalArgumentException("Type, undo and redo are required");
-        undoStack.push(new Action(type, undo, redo));
+        newAction(type, type == null ? null : type.name().toLowerCase(), undo, redo);
+    }
+
+    /**
+     * Records a mutation with a description for the undo/redo menu. Same rules as the three-argument version.
+     * @param type the kind of operation
+     * @param description a short text such as "Cancel event 3"
+     * @param undo puts everything back to how it was before the operation
+     * @param redo puts everything back to how it was after the operation
+     * @throws IllegalArgumentException if any argument is null
+     */
+    public void newAction(OperationType type, String description, Runnable undo, Runnable redo) {
+        if (type == null || description == null || undo == null || redo == null)
+            throw new IllegalArgumentException("Type, description, undo and redo are required");
+        undoStack.push(new Action(type, description, undo, redo));
         if (undoStack.size() > LIMIT) undoStack.removeLast(); // forget the oldest
         redoStack.clear();
     }
@@ -59,6 +72,29 @@ public class History {
         action.redo().run();
         undoStack.push(redoStack.pop());
         return action.type();
+    }
+
+    /**
+     * @return the description of the mutation undo() would reverse, or empty if there is none
+     */
+    public Optional<String> nextUndoDescription() {
+        return undoStack.isEmpty() ? Optional.empty() : Optional.of(undoStack.peek().description());
+    }
+
+    /**
+     * @return the description of the mutation redo() would apply, or empty if there is none
+     */
+    public Optional<String> nextRedoDescription() {
+        return redoStack.isEmpty() ? Optional.empty() : Optional.of(redoStack.peek().description());
+    }
+
+    /**
+     * Forgets all history. Used when the whole data set is replaced (loading), because old undo steps
+     * would refer to data that no longer exists.
+     */
+    public void clear() {
+        undoStack.clear();
+        redoStack.clear();
     }
 
     /**
