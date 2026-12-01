@@ -21,7 +21,7 @@ Repo: https://github.com/XavierLED/SENG300-Project
   - "Export event roster (CSV)": UTF-8 file with header `student_id,name,email,response`,
     one row per invitee. Commas, quotes and line breaks are quoted correctly.
   - 36 tests in `EventListingTest` and `RosterCsvTest`.
-- **TODO FR-04 Scheduling suggestions** (Christopher), add PR link once merged
+- **TODO FR-04 Scheduling suggestions** (owner TBD), add PR link once merged
 - **TODO FR-06 Attendance responses** (Marut), add PR link once merged
 - **TODO FR-08 Undo/redo** (Xavier), add PR link once merged
 
