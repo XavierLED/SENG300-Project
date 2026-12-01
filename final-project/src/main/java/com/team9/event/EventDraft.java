@@ -51,7 +51,7 @@ public record EventDraft(String title, List<Integer> invitees, LocalDate windowS
         if (windowEnd.isBefore(windowStart) || ChronoUnit.DAYS.between(windowStart, windowEnd) + 1 > 7) {
             throw new IllegalArgumentException("Date window must be 1-7 consecutive days");
         }
-        if (durationMinutes < 30 || durationMinutes > 180 || durationMinutes % 30 != 0) {
+        if (durationMinutes < 30 || durationMinutes > 180 || durationMinutes % OpeningHours.STEP_MINUTES != 0) {
             throw new IllegalArgumentException("Duration must be 30-180 minutes in 30-minute steps");
         }
         if (minAttendance < 2 || minAttendance > invitees.size()) {
