@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Suggestion.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.scheduling</a> &gt; <span class="el_source">Suggestion.java</span></div><h1>Suggestion.java</h1><pre class="source lang-java linenums">package com.team9.scheduling;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntFunction;
+
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
+
+/**
+ * One valid room and time for an event (FR-04), with the reason each invitee who cannot attend cannot.
+ * Suggestion
+ * @param room the suggested room
+ * @param slot the suggested date and start/end time
+ * @param eligible IDs of the invitees who could attend, in invite order
+ * @param ineligibleReasons for each invitee who could not attend, why (in invite order)
+ * @param unusedSeats how many seats the room has beyond the number of invitees
+ */
+public record Suggestion(Room room, TimeInterval slot, List&lt;Integer&gt; eligible, Map&lt;Integer, String&gt; ineligibleReasons,
+                         int unusedSeats) {
+
+    /** Copies the collections so the suggestion cannot be changed afterwards (the invite order is kept) */
+<span class="fc" id="L25">    public Suggestion {</span>
+<span class="fc" id="L26">        eligible = List.copyOf(eligible);</span>
+<span class="fc" id="L27">        ineligibleReasons = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(ineligibleReasons));</span>
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Explains this suggestion in plain text: the room, who can attend, and who cannot and why
+     * @param nameOf turns a student ID into the name to show
+     * @return multi-line text
+     */
+    public String describe(IntFunction&lt;String&gt; nameOf) {
+<span class="fc" id="L36">        StringBuilder text = new StringBuilder();</span>
+<span class="fc" id="L37">        text.append(room.getName()).append(&quot; (capacity &quot;).append(room.getCapacity()).append(&quot;, &quot;)</span>
+<span class="fc" id="L38">                .append(unusedSeats).append(&quot; unused seats) on &quot;).append(slot).append('\n');</span>
+<span class="fc" id="L39">        text.append(&quot;   &quot;).append(eligible.size()).append(&quot; can attend: &quot;);</span>
+<span class="fc" id="L40">        text.append(String.join(&quot;, &quot;, eligible.stream().map(id -&gt; nameOf.apply(id)).toList())).append('\n');</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (Map.Entry&lt;Integer, String&gt; entry : ineligibleReasons.entrySet())</span>
+<span class="fc" id="L42">            text.append(&quot;   Cannot attend: &quot;).append(nameOf.apply(entry.getKey())).append(&quot; - &quot;)</span>
+<span class="fc" id="L43">                    .append(entry.getValue()).append('\n');</span>
+<span class="fc" id="L44">        return text.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

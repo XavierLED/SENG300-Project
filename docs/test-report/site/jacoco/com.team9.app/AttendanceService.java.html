@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttendanceService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.app</a> &gt; <span class="el_source">AttendanceService.java</span></div><h1>AttendanceService.java</h1><pre class="source lang-java linenums">package com.team9.app;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.stream.Collectors;
+
+import com.team9.app.AttendanceSummary.Eligibility;
+import com.team9.app.AttendanceSummary.Row;
+import com.team9.event.EligibilityRules;
+import com.team9.event.Event;
+import com.team9.event.EventManager;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.time.AvailabilityManager;
+import com.team9.time.StudentAvailability;
+import com.team9.time.TimeInterval;
+
+/**
+ * Application operations for attendance (FR-06). Needs both eventmanager and availabilitymanager
+ * The UI must record responses and remove availability through this class. Calling EventManager.recordResponse
+ * or availabilityManager.removeInterval directly skips the availablity/conflict rules
+ * 
+ * Every operation checks everything first and changes data only when it will suceed for NFR-02
+ * AttendanceService
+ */
+public class AttendanceService {
+	private final EventManager events;
+	private final AvailabilityManager availability;
+	
+	/**
+	 * Creates the service over managers it coordinates
+	 * @param events, the event manager
+	 * @param availability, the availability manager
+	 * @throws IllegalArgumentException if either is null
+	 */
+<span class="fc" id="L39">	public AttendanceService(EventManager events, AvailabilityManager availability) {</span>
+<span class="pc bpc" id="L40" title="2 of 4 branches missed.">		if (events == null || availability == null)</span>
+<span class="nc" id="L41">			throw new IllegalArgumentException(&quot;Both managers are required&quot;);</span>
+<span class="fc" id="L42">		this.events = events;</span>
+<span class="fc" id="L43">		this.availability = availability;</span>
+<span class="fc" id="L44">	}</span>
+	
+	/**
+	 * 
+	 * @param eventId
+	 * @param studentId
+	 * @param response
+	 * @return
+	 * @throws IllegalArgumentException
+	 */
+	public boolean recordResponse(int eventId, int studentId, Response response) throws IllegalArgumentException {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">		if (response == null) throw new IllegalArgumentException(&quot;A response is required&quot;);</span>
+<span class="fc" id="L56">		Event event = events.getEvent(eventId).orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId));</span>
+		
+<span class="fc bfc" id="L58" title="All 2 branches covered.">		if (!event.getResponses().containsKey(studentId))</span>
+<span class="fc" id="L59">			throw new IllegalArgumentException(&quot;Student &quot; + studentId + &quot; is not invited to event &quot; + eventId);</span>
+		
+<span class="fc bfc" id="L61" title="All 6 branches covered.">		if (response == Response.ACCEPTED &amp;&amp; event.getStatus() == EventStatus.SCHEDULED &amp;&amp; event.getResponses().get(studentId) != Response.ACCEPTED) {</span>
+<span class="pc" id="L62">			TimeInterval slot = event.getScheduled().orElseThrow(() -&gt; new IllegalStateException(&quot;Scheduled event &quot; + eventId + &quot; has no time&quot;));</span>
+<span class="fc" id="L63">			Optional&lt;String&gt; reason = EligibilityRules.ineligibleReason(studentId, slot, availability.get(studentId), eventId, events.getAll());</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">			if (reason.isPresent()) throw new IllegalArgumentException(&quot;Cannot accept: &quot; + reason.get());</span>
+		}
+<span class="fc" id="L66">		return events.recordResponse(eventId, studentId, response);</span>
+	}
+	
+	/**
+	 * Adds available time. Adding can never break accepted event, so no checks needed
+	 * @param studentId, the student
+	 * @param interval, the time to add
+	 * @throws IllegalArgumentException if student is unknown or interval is null
+	 */
+	public void addAvailability(int studentId, TimeInterval interval) throws IllegalArgumentException {
+<span class="fc" id="L76">		availability.addInterval(studentId, interval);</span>
+<span class="fc" id="L77">	}</span>
+	
+	/**
+	 * Removes available time, unless that removal would leave the student without availablity for an event
+	 * they have ACCEPTED. In that case, the edit is rejected and message names the affected events
+	 * 
+	 * @param studentId, the student
+	 * @param interval, the time to remove
+	 * @throws IllegalArgumentException if student is unknown, interval is null, or accepted event would be broken.
+	 */
+	public void removeAvailability(int studentId, TimeInterval interval) throws IllegalArgumentException {
+		//minus() returns a new availability so we can test the result before storing anything
+<span class="fc" id="L89">		StudentAvailability proposed = availability.get(studentId).minus(interval);</span>
+<span class="fc" id="L90">		List&lt;Event&gt; broken = EligibilityRules.acceptedEventsNotCoveredBy(studentId, proposed, events.getAll());</span>
+		
+<span class="fc bfc" id="L92" title="All 2 branches covered.">		if (!broken.isEmpty()) {</span>
+<span class="fc" id="L93">			String list = broken.stream().map(e -&gt; &quot;event &quot; + e.getID() + &quot; \&quot;&quot; + e.getPlan().title() + &quot;\&quot; at &quot; + e.getScheduled().orElseThrow()).collect(Collectors.joining(&quot;; &quot;));</span>
+<span class="fc" id="L94">			throw new IllegalArgumentException(&quot;Cannot remove that time, student &quot; + studentId + &quot; has accepted &quot; + list + &quot;. Change the response or cancel event first.&quot;);</span>
+		}
+<span class="fc" id="L96">		availability.removeInterval(studentId, interval);</span>
+<span class="fc" id="L97">	}</span>
+	
+	/**
+	 * Builds the attendance summary of an event: response counts and eligiblity reported separately
+	 * @param eventId, the event in question
+	 * @return the summary
+	 * @throws IllegalArgumentException if the event is unknown
+	 */
+	public AttendanceSummary summarize(int eventId) throws IllegalArgumentException {
+<span class="fc" id="L106">		Event event = events.getEvent(eventId).orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId));</span>
+		
+		//Only a SCHEDULED event has time to be eligible for
+<span class="fc bfc" id="L109" title="All 2 branches covered.">		Optional&lt;TimeInterval&gt; slot = event.getStatus() == EventStatus.SCHEDULED ? event.getScheduled() : Optional.empty();</span>
+<span class="fc" id="L110">		List&lt;Row&gt; rows = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L111">		int accepted = 0, declined = 0, pending = 0, eligible = 0;</span>
+		
+<span class="fc bfc" id="L113" title="All 2 branches covered.">		for (Map.Entry&lt;Integer, Response&gt; entry : event.getResponses().entrySet()) {</span>
+<span class="fc" id="L114">			int studentId = entry.getKey();</span>
+<span class="fc" id="L115">			Response response = entry.getValue();</span>
+			
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">			switch(response) {</span>
+<span class="fc" id="L118">				case ACCEPTED -&gt; accepted++;</span>
+<span class="fc" id="L119">				case DECLINED -&gt; declined++;</span>
+<span class="fc" id="L120">				case PENDING -&gt; pending++;</span>
+			}
+			
+<span class="fc bfc" id="L123" title="All 2 branches covered.">			if (slot.isEmpty()) {</span>
+<span class="fc" id="L124">				rows.add(new Row(studentId, response, Eligibility.NOT_EVALUATED, null));</span>
+<span class="fc" id="L125">				continue;</span>
+			}
+			
+			//This event's own acceptance is ignored, so it don't clash with itself
+<span class="fc" id="L129">			Optional&lt;String&gt; reason = EligibilityRules.ineligibleReason(</span>
+<span class="fc" id="L130">					studentId, slot.get(), availability.get(studentId), eventId, events.getAll());</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">			if (reason.isPresent()) {</span>
+<span class="fc" id="L132">				rows.add(new Row(studentId, response, Eligibility.INELIGIBLE, reason.get()));</span>
+			} else {
+<span class="fc" id="L134">				eligible++;</span>
+<span class="fc" id="L135">				rows.add(new Row(studentId, response, Eligibility.ELIGIBLE, null));</span>
+			}
+<span class="fc" id="L137"> 		}</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">		return new AttendanceSummary(eventId, event.getStatus(), List.copyOf(rows), accepted, declined, pending, slot.isPresent() ? OptionalInt.of(eligible) : OptionalInt.empty());</span>
+	
+	
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

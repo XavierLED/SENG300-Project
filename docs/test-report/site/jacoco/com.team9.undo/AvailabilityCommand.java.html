@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvailabilityCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.undo</a> &gt; <span class="el_source">AvailabilityCommand.java</span></div><h1>AvailabilityCommand.java</h1><pre class="source lang-java linenums">package com.team9.undo;
+
+import java.util.function.Supplier;
+
+import com.team9.app.AttendanceService;
+import com.team9.time.AvailabilityManager;
+import com.team9.time.StudentAvailability;
+import com.team9.time.TimeInterval;
+
+/**
+ * Adds or removes available time for one student through AttendanceService, so removing time that an
+ * ACCEPTED event needs is refused. Undo puts the old availability back. An edit that changed nothing
+ * is reported by changed(), so the caller can keep it out of the history.
+ * AvailabilityCommand
+ */
+public class AvailabilityCommand implements Command {
+    /** Which edit this command performs */
+<span class="fc" id="L18">    public enum Kind { ADD, REMOVE }</span>
+
+    private final Supplier&lt;AttendanceService&gt; attendance;
+    private final Supplier&lt;AvailabilityManager&gt; availability;
+    private final Kind kind;
+    private final int studentId;
+    private final TimeInterval interval;
+    private StudentAvailability before;
+    private boolean changed;
+
+    /**
+     * @param attendance gives the current attendance service (looked up each time, since loading replaces it)
+     * @param availability gives the current availability manager
+     * @param kind add or remove
+     * @param studentId the student
+     * @param interval the time to add or remove
+     */
+    public AvailabilityCommand(Supplier&lt;AttendanceService&gt; attendance, Supplier&lt;AvailabilityManager&gt; availability,
+<span class="fc" id="L36">            Kind kind, int studentId, TimeInterval interval) {</span>
+<span class="fc" id="L37">        this.attendance = attendance;</span>
+<span class="fc" id="L38">        this.availability = availability;</span>
+<span class="fc" id="L39">        this.kind = kind;</span>
+<span class="fc" id="L40">        this.studentId = studentId;</span>
+<span class="fc" id="L41">        this.interval = interval;</span>
+<span class="fc" id="L42">    }</span>
+
+    /** Applies the edit. If it throws nothing has changed. */
+    @Override
+    public void execute() {
+<span class="fc" id="L47">        StudentAvailability snapshot = availability.get().get(studentId);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (kind == Kind.ADD) attendance.get().addAvailability(studentId, interval);</span>
+<span class="fc" id="L49">        else attendance.get().removeAvailability(studentId, interval);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        changed = !snapshot.equals(availability.get().get(studentId));</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        before = changed ? snapshot : null;</span>
+<span class="fc" id="L52">    }</span>
+
+    /** Puts back the availability from before the edit */
+    @Override
+    public void undo() {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (before == null) throw new IllegalStateException(&quot;Nothing to undo, no availability was changed&quot;);</span>
+<span class="fc" id="L58">        availability.get().restore(studentId, before);</span>
+<span class="fc" id="L59">    }</span>
+
+    /** @return true if the last execute() really changed the student's availability */
+    public boolean changed() {
+<span class="fc" id="L63">        return changed;</span>
+    }
+
+    @Override
+    public String describe() {
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        return (kind == Kind.ADD ? &quot;Add&quot; : &quot;Remove&quot;) + &quot; availability for student &quot; + studentId + &quot;: &quot; + interval;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

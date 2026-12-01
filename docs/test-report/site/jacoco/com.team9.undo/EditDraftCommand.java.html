@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EditDraftCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.undo</a> &gt; <span class="el_source">EditDraftCommand.java</span></div><h1>EditDraftCommand.java</h1><pre class="source lang-java linenums">package com.team9.undo;
+
+import java.util.function.Supplier;
+
+import com.team9.event.EventDraft;
+import com.team9.event.EventManager;
+import com.team9.event.EventSnapshot;
+
+/**
+ * Replaces the plan of a draft event. Undo puts back the old plan and the old responses.
+ * EditDraftCommand
+ */
+public class EditDraftCommand implements Command {
+    private final Supplier&lt;EventManager&gt; events;
+    private final int eventId;
+    private final EventDraft plan;
+    private EventSnapshot before;
+
+    /**
+     * @param events gives the current event manager (looked up each time, since loading replaces it)
+     * @param eventId the draft to edit
+     * @param plan the new planning fields
+     */
+<span class="fc" id="L24">    public EditDraftCommand(Supplier&lt;EventManager&gt; events, int eventId, EventDraft plan) {</span>
+<span class="fc" id="L25">        this.events = events;</span>
+<span class="fc" id="L26">        this.eventId = eventId;</span>
+<span class="fc" id="L27">        this.plan = plan;</span>
+<span class="fc" id="L28">    }</span>
+
+    /** Replaces the plan. If it throws nothing has changed. */
+    @Override
+    public void execute() {
+<span class="fc" id="L33">        EventSnapshot snapshot = events.get().snapshot(eventId);</span>
+<span class="fc" id="L34">        events.get().editDraft(eventId, plan);</span>
+<span class="fc" id="L35">        before = snapshot; // only kept once the edit succeeded</span>
+<span class="fc" id="L36">    }</span>
+
+    /** Puts back the plan and responses from before the edit */
+    @Override
+    public void undo() {
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (before == null) throw new IllegalStateException(&quot;Nothing to undo, the edit never ran&quot;);</span>
+<span class="fc" id="L42">        events.get().restoreSnapshot(before);</span>
+<span class="fc" id="L43">    }</span>
+
+    @Override
+    public String describe() {
+<span class="fc" id="L47">        return &quot;Edit draft event &quot; + eventId + &quot; \&quot;&quot; + plan.title() + &quot;\&quot;&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

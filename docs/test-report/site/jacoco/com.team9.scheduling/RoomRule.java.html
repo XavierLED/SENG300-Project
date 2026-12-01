@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomRule.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.scheduling</a> &gt; <span class="el_source">RoomRule.java</span></div><h1>RoomRule.java</h1><pre class="source lang-java linenums">package com.team9.scheduling;
+
+import java.util.List;
+import java.util.Optional;
+
+import com.team9.event.Event;
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
+
+/**
+ *Strategy interface for one room-level scheduling rule
+ *Each rule answers one question about a candidate and if the answer is no says why
+ *SchedulingService holds a list of rules and runs them in a fixed order, so new rules are added as a new class without changing the scheduler.
+ *RoomRule
+ */
+public interface RoomRule {
+
+    /**
+     * Checks one candidate against this rule. Must not change any data.
+     * @param room the candidate room
+     * @param interval the candidate date and start/end time
+     * @param event the event being planned
+     * @return a passing result, or a failing result with the reason
+     */
+    RuleResult check(Room room, TimeInterval interval, Event event);
+
+    /**
+     * Runs the rules in list order and stops at the first failure. Order matters because the &quot;no result&quot;
+     * report counts each rejected candidate once, under the first rule it failed.
+     * @param rules the rules, in the order they must run
+     * @param room the candidate room
+     * @param interval the candidate interval
+     * @param event the event being planned
+     * @return the first failing result, or empty if every rule passed
+     */
+    static Optional&lt;RuleResult&gt; firstFailure(List&lt;? extends RoomRule&gt; rules, Room room, TimeInterval interval, Event event) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (RoomRule rule : rules) {</span>
+<span class="fc" id="L38">            RuleResult result = rule.check(room, interval, event);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (!result.passed()) return Optional.of(result);</span>
+<span class="fc" id="L40">        }</span>
+<span class="fc" id="L41">        return Optional.empty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CampusPlanApp.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.app</a> &gt; <span class="el_source">CampusPlanApp.java</span></div><h1>CampusPlanApp.java</h1><pre class="source lang-java linenums">package com.team9.app;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.IntPredicate;
+
+import com.team9.event.Event;
+import com.team9.event.EventDraft;
+import com.team9.event.EventManager;
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+import com.team9.export.RosterCsv;
+import com.team9.history.History;
+import com.team9.history.OperationType;
+import com.team9.room.Room;
+import com.team9.room.RoomCatalogue;
+import com.team9.room.RoomFeature;
+import com.team9.scheduling.SchedulingService;
+import com.team9.scheduling.SuggestionResult;
+import com.team9.storage.AppData;
+import com.team9.storage.AppData.AvailabilityData;
+import com.team9.storage.AppData.EventData;
+import com.team9.storage.AppData.RoomData;
+import com.team9.storage.AppData.StudentData;
+import com.team9.storage.DataStore;
+import com.team9.storage.StorageException;
+import com.team9.student.StudentManager;
+import com.team9.time.AvailabilityManager;
+import com.team9.time.StudentAvailability;
+import com.team9.time.TimeInterval;
+import com.team9.undo.AvailabilityCommand;
+import com.team9.undo.CancelEventCommand;
+import com.team9.undo.Command;
+import com.team9.undo.ConfirmEventCommand;
+import com.team9.undo.CreateDraftCommand;
+import com.team9.undo.EditDraftCommand;
+import com.team9.undo.RecordResponseCommand;
+
+/**
+ * The application-operations layer: owns the managers and the DataStore and connects them.
+ * The CLI talks to this class, never to the DataStore, so business rules stay out of the menus (NFR-04).
+ * CampusPlanApp
+ */
+public class CampusPlanApp {
+	private final DataStore store;
+<span class="fc" id="L55">	private final StudentManager students = StudentManager.getManager();</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">	private final IntPredicate studentExists = id -&gt; students.getStudent(id) != null;</span>
+<span class="fc" id="L57">	private RoomCatalogue rooms = new RoomCatalogue();</span>
+<span class="fc" id="L58">	private AvailabilityManager availability = new AvailabilityManager(studentExists);</span>
+<span class="fc" id="L59">	private EventManager events = new EventManager(studentExists);</span>
+<span class="fc" id="L60">	private AttendanceService attendance = new AttendanceService(events, availability);</span>
+<span class="fc" id="L61">	private boolean saveBlocked = false;</span>
+	// Undo/redo for this session only, never saved (FR-08)
+<span class="fc" id="L63">	private final History history = new History();</span>
+	
+    /**
+     * Creates an empty application that saves to and loads from the given store
+     * @param store where the data is kept
+     */
+<span class="fc" id="L69">	public CampusPlanApp(DataStore store) {</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">		if (store == null) throw new IllegalArgumentException(&quot;A data store is required&quot;);</span>
+<span class="fc" id="L71">		this.store = store;</span>
+<span class="fc" id="L72">	}</span>
+	
+    /** @return the student manager */
+	public StudentManager students() {
+<span class="fc" id="L76">		return students;</span>
+	}
+	
+    /** @return the room catalogue (do not keep this reference) */
+	public RoomCatalogue rooms() {
+<span class="fc" id="L81">		return rooms;</span>
+	}
+	
+    /** @return the availability manager (do not keep this reference) */
+	public AvailabilityManager availability() {
+<span class="fc" id="L86">		return availability;</span>
+	}
+	
+    /** @return the event manager (do not keep this reference) */
+	public EventManager events() {
+<span class="fc" id="L91">		return events;</span>
+	}
+	
+<span class="fc" id="L94">	public AttendanceService attendance() { return attendance; }</span>
+	
+    
+    /**
+     * Runs a user action and records it for undo. If the command throws, nothing has changed and nothing is
+     * recorded, so failed operations never enter the history (FR-08).
+     * @param type the kind of operation
+     * @param command the action to run
+     */
+    private void perform(OperationType type, Command command) {
+<span class="fc" id="L104">        command.execute();</span>
+<span class="fc" id="L105">        record(type, command);</span>
+<span class="fc" id="L106">    }</span>
+
+    /**
+     * Puts an action that has already succeeded into the undo history. Undo reverses it, redo runs it again.
+     * @param type the kind of operation
+     * @param command the command that was run
+     */
+    private void record(OperationType type, Command command) {
+<span class="fc" id="L114">        history.newAction(type, command.describe(), command::undo, command::execute);</span>
+<span class="fc" id="L115">    }</span>
+
+    /**
+     * Creates a draft event. This can be undone.
+     * @param plan the planning fields
+     * @return the new event
+     * @throws IllegalArgumentException if the plan is null or an invitee does not exist (nothing changes)
+     */
+    public Event createDraft(EventDraft plan) {
+<span class="fc" id="L124">        CreateDraftCommand command = new CreateDraftCommand(this::events, plan);</span>
+<span class="fc" id="L125">        perform(OperationType.CREATE, command);</span>
+<span class="fc" id="L126">        return events.getEvent(command.createdId()).orElseThrow();</span>
+    }
+
+    /**
+     * Replaces the plan of a draft event and resets its responses. This can be undone.
+     * @param eventId the draft to edit
+     * @param plan the new planning fields
+     * @return the edited event
+     * @throws IllegalArgumentException if the event is unknown or not a draft, or the plan is invalid (nothing changes)
+     */
+    public Event editDraft(int eventId, EventDraft plan) {
+<span class="fc" id="L137">        perform(OperationType.EDIT, new EditDraftCommand(this::events, eventId, plan));</span>
+<span class="fc" id="L138">        return events.getEvent(eventId).orElseThrow();</span>
+    }
+
+    /**
+     * Records an invitee's response, applying the eligibility rules (FR-06). This can be undone.
+     * Setting the response an invitee already has changes nothing and is not added to the history.
+     * @param eventId the event
+     * @param studentId the invitee
+     * @param response the new response
+     * @return true if the response changed
+     * @throws IllegalArgumentException if the response is refused (nothing changes)
+     */
+    public boolean recordResponse(int eventId, int studentId, Response response) {
+<span class="fc" id="L151">        RecordResponseCommand command = new RecordResponseCommand(this::attendance, this::events, eventId, studentId, response);</span>
+<span class="fc" id="L152">        command.execute();</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (command.changed()) record(OperationType.EDIT, command);</span>
+<span class="fc" id="L154">        return command.changed();</span>
+    }
+
+    /**
+     * Adds available time for a student. This can be undone. Adding time that is already available changes
+     * nothing and is not added to the history.
+     * @param studentId the student
+     * @param interval the time to add
+     * @return true if the availability changed
+     * @throws IllegalArgumentException if the student is unknown or the interval is null (nothing changes)
+     */
+    public boolean addAvailability(int studentId, TimeInterval interval) {
+<span class="fc" id="L166">        AvailabilityCommand command = new AvailabilityCommand(this::attendance, this::availability,</span>
+                AvailabilityCommand.Kind.ADD, studentId, interval);
+<span class="fc" id="L168">        command.execute();</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (command.changed()) record(OperationType.EDIT, command);</span>
+<span class="fc" id="L170">        return command.changed();</span>
+    }
+
+    /**
+     * Removes available time for a student, unless an ACCEPTED event needs it (FR-06). This can be undone.
+     * @param studentId the student
+     * @param interval the time to remove
+     * @return true if the availability changed
+     * @throws IllegalArgumentException if the student is unknown, the interval is null, or an accepted event
+     * would be broken (nothing changes)
+     */
+    public boolean removeAvailability(int studentId, TimeInterval interval) {
+<span class="fc" id="L182">        AvailabilityCommand command = new AvailabilityCommand(this::attendance, this::availability,</span>
+                AvailabilityCommand.Kind.REMOVE, studentId, interval);
+<span class="fc" id="L184">        command.execute();</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (command.changed()) record(OperationType.EDIT, command);</span>
+<span class="fc" id="L186">        return command.changed();</span>
+    }
+
+    /**
+     * Finds the best rooms and times for a draft event (FR-04). Reads only, so it is not added to the history.
+     * @param eventId the draft event
+     * @return up to five suggestions, or the counts that explain why there are none
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is not a DRAFT
+     */
+    public SuggestionResult suggest(int eventId) {
+<span class="fc" id="L197">        Event event = events.getEvent(eventId)</span>
+<span class="pc" id="L198">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId));</span>
+<span class="fc" id="L199">        return new SchedulingService(events::getAll, rooms::getAll, availability::get).suggest(event);</span>
+    }
+
+    /**
+     * Reverses the most recent change (FR-08). Data and reservations go back together.
+     * @return a description of what was undone
+     * @throws IllegalStateException if there is nothing to undo
+     */
+    public String undo() {
+<span class="fc" id="L208">        String description = history.nextUndoDescription().orElseThrow(() -&gt; new IllegalStateException(&quot;Nothing to undo&quot;));</span>
+<span class="fc" id="L209">        history.undo();</span>
+<span class="fc" id="L210">        return description;</span>
+    }
+
+    /**
+     * Applies the most recently undone change again (FR-08)
+     * @return a description of what was redone
+     * @throws IllegalStateException if there is nothing to redo
+     */
+    public String redo() {
+<span class="fc" id="L219">        String description = history.nextRedoDescription().orElseThrow(() -&gt; new IllegalStateException(&quot;Nothing to redo&quot;));</span>
+<span class="fc" id="L220">        history.redo();</span>
+<span class="fc" id="L221">        return description;</span>
+    }
+
+    /** @return a description of the change undo() would reverse, or empty if there is none */
+    public Optional&lt;String&gt; nextUndo() {
+<span class="fc" id="L226">        return history.nextUndoDescription();</span>
+    }
+
+    /** @return a description of the change redo() would apply, or empty if there is none */
+    public Optional&lt;String&gt; nextRedo() {
+<span class="fc" id="L231">        return history.nextRedoDescription();</span>
+    }
+
+    /**
+     * Confirms a room and time for a draft event.
+     * @param eventId the draft event
+     * @param roomId the chosen room's ID
+     * @param slot the chosen date/time
+     * @throws IllegalArgumentException if the event or room is unknown, or slot is null
+     * @throws IllegalStateException if the event is not a DRAFT or the choice is out of date / breaks a rule.
+     * Nothing changes when anything is thrown.
+     */
+    public void confirmEvent(int eventId, int roomId, TimeInterval slot) {
+<span class="pc" id="L244">        Room room = rooms.getRoom(roomId).orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown room ID: &quot; + roomId));</span>
+<span class="fc" id="L245">        perform(OperationType.EDIT, new ConfirmEventCommand(this::events, eventId, room, slot,</span>
+<span class="fc" id="L246">                (studentId, s) -&gt; availability.get(studentId).covers(s)));</span>
+<span class="fc" id="L247">    }</span>
+
+    /**
+     * Cancels an event. The UI must ask for confirmation before calling this.
+     * @param eventId the event to cancel
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is already cancelled
+     */
+    public void cancelEvent(int eventId) {
+<span class="fc" id="L256">        perform(OperationType.DELETE, new CancelEventCommand(this::events, eventId));</span>
+<span class="fc" id="L257">    }</span>
+
+    /**
+     * Checks whether the application holds no data at all
+     * @return true if there are no students, rooms, availability or events
+     */
+	public boolean isEmpty() {
+<span class="pc bpc" id="L264" title="3 of 8 branches missed.">		return students.getAll().isEmpty() &amp;&amp; rooms.getAll().isEmpty() &amp;&amp; availability.getAll().isEmpty() &amp;&amp; events.getAll().isEmpty();</span>
+	}
+
+    /**
+     * Lists events by date, earliest first (FR-07)
+     * @param status only list events with this status, or null for every status
+     * @param date only list events on this date, or null for every date
+     * (an event with no scheduled time counts as on every day of its date window)
+     * @return the events in date order, ties broken by ID
+     */
+	public List&lt;Event&gt; listEvents(EventStatus status, LocalDate date) {
+<span class="fc" id="L275">		return events.listByDate(status, date);</span>
+	}
+
+    /**
+     * Exports one event's roster as a UTF-8 CSV file (FR-07).
+     * This only reads data, so it is not a mutation and does not go into undo/redo.
+     * @param eventId the event to export
+     * @param file where to write the CSV (replaced if it exists)
+     * @return the absolute path of the written file
+     * @throws IllegalArgumentException if the event doesn't exist or the file is null
+     * @throws IOException if the file can't be written
+     */
+	public Path exportRoster(int eventId, Path file) throws IOException {
+<span class="fc" id="L288">		Event event = events.getEvent(eventId)</span>
+<span class="fc" id="L289">				.orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId));</span>
+<span class="fc" id="L290">		return RosterCsv.write(event, students::getStudent, file);</span>
+	}
+
+    /**
+     * Saves everything to the store
+     * @throws StorageException if the data cannot be written (the previous save is left untouched), 
+     * or if saving is blocked because the saved data could not be loaded and must not be overwritten
+     */
+	public void save() throws StorageException {
+<span class="fc bfc" id="L299" title="All 2 branches covered.">		if (saveBlocked)</span>
+<span class="fc" id="L300">			throw new StorageException(&quot;Saving is disabled since saved data couldn't be loaded and would be overwritten. Fix or move the data file, then restart&quot;);</span>
+<span class="fc" id="L301">		store.save(snapshot());</span>
+<span class="fc" id="L302">	}</span>
+	
+    /**
+     * Loads the saved data into this (empty) application. Call once at startup.
+     * Nothing is changed if loading fails. After a failure saving is blocked, so a damaged file is never overwritten.
+     * @return true if saved data was loaded, false if nothing had been saved yet (offer the seed data)
+     * @throws StorageException if the saved data is unreadable, corrupt, or inconsistent
+     * @throws IllegalStateException if the application already holds data
+     */
+	public boolean load() throws StorageException {
+<span class="fc" id="L312">		Optional&lt;AppData&gt; saved = Optional.empty();</span>
+		try {
+<span class="fc" id="L314">			saved = store.load();</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">			if (saved.isPresent()) {</span>
+<span class="fc" id="L316">				apply(saved.get());</span>
+			}
+<span class="fc" id="L318">		} catch (StorageException e) {</span>
+<span class="fc" id="L319">			saveBlocked = true;</span>
+<span class="fc" id="L320">			throw e;</span>
+<span class="fc" id="L321">		}</span>
+<span class="fc" id="L322">		return saved.isPresent();</span>
+	}
+	
+    /**
+     * Loads sample data from another store (for example the seed file) into this empty application.
+     * It is not saved until save() is called, and it is outside undo/redo.
+     * @param seedSource where the seed data is read from
+     * @throws StorageException if the seed data is missing, unreadable, or inconsistent
+     * @throws IllegalStateException if the application already holds data
+     */
+	public void loadSeed(DataStore seedSource) throws StorageException {
+<span class="fc" id="L333">		AppData seed = seedSource.load().orElseThrow(() -&gt; new StorageException(&quot;No seed data was found&quot;));</span>
+<span class="fc" id="L334">		apply(seed);</span>
+<span class="fc" id="L335">	}</span>
+	
+    /**
+     * Copies the current state of the managers into a snapshot
+     * @return the snapshot to save
+     */
+	private AppData snapshot() {
+<span class="fc" id="L342">		List&lt;StudentData&gt; studentData = students.getAll().stream()</span>
+<span class="fc" id="L343">                .map(s -&gt; new StudentData(s.getID(), s.getName(), s.getEmail())).toList();</span>
+		
+<span class="fc" id="L345">        List&lt;RoomData&gt; roomData = rooms.getAll().stream()</span>
+<span class="fc" id="L346">                .map(r -&gt; new RoomData(r.getID(), r.getName(), r.getCapacity(), List.copyOf(r.getFeatures()))).toList();</span>
+        
+<span class="fc" id="L348">        List&lt;AvailabilityData&gt; availabilityData = new ArrayList&lt;&gt;();</span>
+        
+<span class="fc bfc" id="L350" title="All 2 branches covered.">        for (Map.Entry&lt;Integer, StudentAvailability&gt; entry : availability.getAll().entrySet()) {</span>
+<span class="pc bpc" id="L351" title="1 of 2 branches missed.">            if (!entry.getValue().isEmpty())</span>
+<span class="fc" id="L352">                availabilityData.add(new AvailabilityData(entry.getKey(), entry.getValue().intervals()));</span>
+<span class="fc" id="L353">        }</span>
+        
+<span class="fc" id="L355">        List&lt;EventData&gt; eventData = events.getAll().stream()</span>
+<span class="fc" id="L356">                .map(e -&gt; new EventData(e.getID(), e.getPlan(), e.getStatus(), new LinkedHashMap&lt;&gt;(e.getResponses()),</span>
+<span class="fc" id="L357">                        e.getRoom().map(Room::getID).orElse(null), e.getScheduled().orElse(null))).toList();</span>
+        
+<span class="fc" id="L359">        return new AppData(AppData.CURRENT_VERSION, studentData, roomData, availabilityData, eventData);</span>
+	}
+	
+    /**
+     * Builds the managers from a snapshot. Everything goes through the same validation as normal use,
+     * so an inconsistent file is rejected instead of loaded. All or nothing: new managers are filled first
+     * and only swapped in once everything succeeded.
+     * @param data the snapshot to load
+     * @throws StorageException if the data is inconsistent (the application is left empty)
+     * @throws IllegalStateException if the application already holds data
+     */
+	private void apply(AppData data) throws StorageException {
+<span class="fc bfc" id="L371" title="All 2 branches covered.">		if (!isEmpty()) throw new IllegalStateException(&quot;Data can only be loaded into an empty application&quot;);</span>
+		 
+<span class="fc" id="L373">        RoomCatalogue newRooms = new RoomCatalogue();</span>
+<span class="fc" id="L374">        AvailabilityManager newAvailability = new AvailabilityManager(studentExists);</span>
+<span class="fc" id="L375">        EventManager newEvents = new EventManager(studentExists);</span>
+        try {
+            // Students first, because availability and events check their student IDs against them
+<span class="fc" id="L378">            List&lt;Map&lt;String, String&gt;&gt; records = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L379" title="All 2 branches covered.">            for (StudentData s : data.students())</span>
+<span class="fc" id="L380">                records.add(Map.of(&quot;id&quot;, String.valueOf(s.id()), &quot;name&quot;, s.name(), &quot;email&quot;, s.email()));</span>
+<span class="fc" id="L381">            students.importStudents(records);</span>
+ 
+<span class="fc bfc" id="L383" title="All 2 branches covered.">            for (RoomData r : data.rooms()) {</span>
+<span class="fc" id="L384">                Set&lt;RoomFeature&gt; features = EnumSet.noneOf(RoomFeature.class);</span>
+<span class="fc" id="L385">                features.addAll(r.features());</span>
+<span class="fc" id="L386">                newRooms.addRoom(r.id(), r.name(), r.capacity(), features);</span>
+<span class="fc" id="L387">            }</span>
+ 
+<span class="fc" id="L389">            Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L390" title="All 2 branches covered.">            for (AvailabilityData a : data.availability()) {</span>
+<span class="pc bpc" id="L391" title="1 of 2 branches missed.">                if (!seen.add(a.studentId()))</span>
+<span class="nc" id="L392">                    throw new IllegalArgumentException(&quot;Availability is listed twice for student &quot; + a.studentId());</span>
+<span class="fc" id="L393">                newAvailability.restore(a.studentId(), StudentAvailability.of(a.intervals()));</span>
+<span class="fc" id="L394">            }</span>
+ 
+<span class="fc bfc" id="L396" title="All 2 branches covered.">            for (EventData e : data.events()) {</span>
+<span class="fc" id="L397">                Room room = null;</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">                if (e.roomId() != null) {</span>
+<span class="fc" id="L399">                    Optional&lt;Room&gt; found = newRooms.getRoom(e.roomId());</span>
+<span class="fc bfc" id="L400" title="All 2 branches covered.">                    if (found.isEmpty())</span>
+<span class="fc" id="L401">                        throw new IllegalArgumentException(&quot;Event &quot; + e.id() + &quot; uses unknown room &quot; + e.roomId());</span>
+<span class="fc" id="L402">                    room = found.get();</span>
+                }
+<span class="fc" id="L404">                newEvents.restoreEvent(e.id(), e.plan(), e.status(), e.responses(), room, e.scheduled());</span>
+<span class="fc" id="L405">            }</span>
+<span class="fc" id="L406">        } catch (RuntimeException ex) {</span>
+            // Students are the only part that already touched shared state, put them back to empty
+<span class="fc" id="L408">            students.reset();</span>
+<span class="fc" id="L409">            throw new StorageException(&quot;The saved data is inconsistent and was not loaded: &quot; + ex.getMessage(), ex);</span>
+<span class="fc" id="L410">        }</span>
+        // Everything was valid, now swap the new managers in
+<span class="fc" id="L412">        rooms = newRooms;</span>
+<span class="fc" id="L413">        availability = newAvailability;</span>
+<span class="fc" id="L414">        events = newEvents;</span>
+<span class="fc" id="L415">        attendance = new AttendanceService(events, availability); //load and loadSeed replace managers, so this is needed</span>
+<span class="fc" id="L416">        history.clear(); // old undo steps would refer to data that no longer exists</span>
+<span class="fc" id="L417">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

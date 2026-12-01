@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvailabilityManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.time</a> &gt; <span class="el_source">AvailabilityManager.java</span></div><h1>AvailabilityManager.java</h1><pre class="source lang-java linenums">package com.team9.time;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.IntPredicate;
+/**
+ * Class to manage availability specific to a student
+ * AvailabilityManager
+ */
+public class AvailabilityManager {
+    private final IntPredicate studentExists;
+<span class="fc" id="L14">    private final Map&lt;Integer, StudentAvailability&gt; byStudent = new HashMap&lt;&gt;();</span>
+    /**
+     * Creates a manager with no availability for any student
+     * @param studentExists wether or not the student exists (boolean)
+     */
+<span class="fc" id="L19">    public AvailabilityManager(IntPredicate studentExists) {</span>
+<span class="fc" id="L20">        this.studentExists = studentExists;</span>
+<span class="fc" id="L21">    }</span>
+    /**
+     * Checks if a student's id exists
+     * @param id the id of the student
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    private void requireStudent(int id) {
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (!studentExists.test(id)) throw new IllegalArgumentException(&quot;Unknown student ID: &quot; + id);</span>
+<span class="fc" id="L29">    }</span>
+    /**
+     * Returns a student's availability
+     * @param studentId the id of the student
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     * @return the availability of the student
+     */
+    public StudentAvailability get(int studentId) {
+<span class="fc" id="L37">        requireStudent(studentId);</span>
+<span class="fc" id="L38">        return byStudent.getOrDefault(studentId, StudentAvailability.empty());</span>
+    }
+    /**
+     * Adds an interval to a student's availability
+     * @param studentId the id of the student
+     * @param interval the time interval to be added to student's availiability
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    public void addInterval(int studentId, TimeInterval interval) {
+<span class="fc" id="L47">        byStudent.put(studentId, get(studentId).plus(interval));   // get() checks the student</span>
+<span class="fc" id="L48">    }</span>
+    /**
+     * Removes an interval to a student's availability
+     * @param studentId the id of the student
+     * @param interval the time interval to be removed from to student's availiability
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    public void removeInterval(int studentId, TimeInterval interval) {
+<span class="fc" id="L56">        byStudent.put(studentId, get(studentId).minus(interval));</span>
+<span class="fc" id="L57">    }</span>
+    
+    /**
+     * Gets the stored availability of every student which has one. Used when saving
+     * @return an unmodifiable map from student ID to availability, ordered by ID
+     */
+    public Map&lt;Integer, StudentAvailability&gt; getAll() {
+<span class="fc" id="L64">    	return Collections.unmodifiableMap(new TreeMap&lt;&gt;(byStudent));</span>
+    }
+    
+    /**
+     * Sets a student's availability exactly as it was saved, used by loading functions
+     * @param studentId, the id of student
+     * @param availability, the saved availability
+     * @throws IllegalArgumentException if student is unknown or availability is null
+     */
+    public void restore(int studentId, StudentAvailability availability) {
+<span class="fc" id="L74">    	requireStudent(studentId);</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">    	if (availability == null) throw new IllegalArgumentException(&quot;Availability must not be null&quot;);</span>
+<span class="fc" id="L76">    	byStudent.put(studentId, availability);</span>
+<span class="fc" id="L77">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

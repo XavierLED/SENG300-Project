@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Student.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.student</a> &gt; <span class="el_source">Student.java</span></div><h1>Student.java</h1><pre class="source lang-java linenums">package com.team9.student;
+/**
+ * Represents an individual student within our CampusPlan project
+ * Student
+ */
+public class Student {
+    private int id;
+    private String name;
+    private String email;
+    /**
+     * Package private constructor intended to be only instantiated by StudentManager
+     * *Note* that the Student class does not validate any arguments or updated names or emails but instead relied on StudentManager
+     * @param id The immutable id of the student
+     * @param name The name of the student
+     * @param email The email of the student
+     */
+<span class="fc" id="L17">    Student(int id, String name, String email){</span>
+<span class="fc" id="L18">        this.id = id;</span>
+<span class="fc" id="L19">        this.name = name;</span>
+<span class="fc" id="L20">        this.email = email;</span>
+<span class="fc" id="L21">    }</span>
+    /**
+     * Gets the ID of the student
+     * @return The student id
+     */
+    public int getID(){
+<span class="fc" id="L27">        return this.id;</span>
+    }
+    /**
+     * Gets the name of the student
+     * @return The name of the student
+     */
+    public String getName(){
+<span class="fc" id="L34">        return this.name;</span>
+    }
+    /**
+     * Returns the case senstive email provided. 
+     * If the input email contained uppercase characters this will return that as well
+     * @return The email of the student
+     */
+    public String getEmail(){
+<span class="fc" id="L42">        return this.email;</span>
+    }
+    /**
+     * Updates the name of the student
+     * This is only ever meant to be managed by StudentManager
+     * @param name The new name of the current student
+     */
+    void updateName(String name){
+<span class="fc" id="L50">        this.name = name;</span>
+<span class="fc" id="L51">    }</span>
+    /**
+     * Updates the current email of the student
+     * This is only ever meant to be managed by StudentManager
+     * @param email The new email of the current student
+     */
+    void updateEmail(String email){
+<span class="fc" id="L58">        this.email = email;</span>
+<span class="fc" id="L59">    }</span>
+    /**
+     * Gets the case insensitive version of the email
+     * This will always return the email in all lowercase
+     * *Note* the document does specify we have to trim than lowercase for comparison, 
+     * but that makes no sense considering the previous sentence says no whitespace can be in an email
+     * @return The email in all lowercase
+     */
+    public String getInsensitiveEmail(){
+<span class="fc" id="L68">        return this.email.toLowerCase();</span>
+    }
+    /**    (non-Javadoc)
+     * Returns the string representation of the class:
+     * ID: &lt;id&gt; | Name: &lt;name&gt; | Email: &lt;email&gt;
+     * @see java.lang.Object#toString()
+     */
+    @Override 
+    public String toString(){
+<span class="nc" id="L77">        return String.format(&quot;ID: %d | Name: %s | Email: %s&quot;, this.id, this.name, this.email);</span>
+    }
+    /**    (non-Javadoc)
+     * Implements hashcode via ID
+     * @see java.lang.Object#hashCode()
+     */
+    @Override 
+    public int hashCode(){
+<span class="nc" id="L85">        return id;</span>
+    }
+    /**    (non-Javadoc)
+     * Implements equals via comparison of the IDs
+     * @see java.lang.Object#equals(java.lang.Object)
+     */
+    @Override 
+    public boolean equals(Object o){
+        // If the object is an instance we compare the id's
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if(o instanceof Student student){</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            return student.getID() == this.getID();</span>
+        }
+<span class="nc" id="L97">        return  false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

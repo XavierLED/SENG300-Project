@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttendanceSummary.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.app</a> &gt; <span class="el_source">AttendanceSummary.java</span></div><h1>AttendanceSummary.java</h1><pre class="source lang-java linenums">package com.team9.app;
+
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.function.IntFunction;
+
+import com.team9.event.EventStatus;
+import com.team9.event.Response;
+
+/**
+ * A snapshot of one event's attendance, responses (what each invitee said) and eligibilty
+ * (whether they could attend, from availability &amp; clashes) are 2 separate facts and are 
+ * reported separately. (FR-06)
+ * 
+ * AttendanceSummary
+ * @param eventId, the event described
+ * @param status, event's status
+ * @param rows, one row per invitee, in invitee order
+ * @param accepted, number of ACCEPTED responses
+ * @param declined, number of DECLINED responses
+ * @param pending, number of PENDING responses
+ * @param eligibleCount, how many invitees could attend, empty when event has no time yet
+ */
+<span class="fc" id="L24">public record AttendanceSummary(int eventId, EventStatus status, List&lt;Row&gt; rows, int accepted, int declined, int pending, OptionalInt eligibleCount) {</span>
+	
+	//Whether an invitee could attend the scheduled time
+<span class="fc" id="L27">	public enum Eligibility {</span>
+<span class="fc" id="L28">		ELIGIBLE,		//Available entire time</span>
+<span class="fc" id="L29">		INELIGIBLE,		//Cannot attend, see row's reason</span>
+<span class="fc" id="L30">		NOT_EVALUATED	//Event has no time yet, so eligibility cannot be judged</span>
+	}
+	
+	/**
+	 * One invitee
+	 * @param studentId, the student
+	 * @param response, what they answered
+	 * @param eligibility, whether or not they can attend
+	 * @param reason, why not, null unless INELIGIBLE
+	 */
+<span class="fc" id="L40">	public record Row(int studentId, Response response, Eligibility eligibility, String reason) {}</span>
+	
+	/**
+	 * Needlessly complicated way to display the summary of all responses and eligiblity
+	 * @param nameOf, turns a student ID into name to show
+	 * @return multi-line text block
+	 */
+	public String describe(IntFunction&lt;String&gt; nameOf) {
+<span class="fc" id="L48">		StringBuilder text = new StringBuilder();</span>
+<span class="fc" id="L49">		text.append(&quot;Responses: &quot;).append(accepted).append(&quot; accepted, &quot;)</span>
+<span class="fc" id="L50">									.append(declined).append(&quot; declined, &quot;)</span>
+<span class="fc" id="L51">									.append(pending).append(&quot; pending\n&quot;);</span>
+		
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">		if (eligibleCount.isPresent()) {</span>
+<span class="fc" id="L54">			text.append(&quot;Eligible to attend (available, no clashes): &quot;)</span>
+<span class="fc" id="L55">									.append(eligibleCount.getAsInt())</span>
+<span class="fc" id="L56">									.append(&quot; of &quot;).append(rows.size()).append('\n');</span>
+		} else {
+<span class="nc" id="L58">			text.append(&quot;Eligible to attend: not known until event is scheduled\n&quot;);</span>
+		}
+		
+<span class="fc bfc" id="L61" title="All 2 branches covered.">		for (Row row : rows) {</span>
+<span class="fc" id="L62">			text.append(&quot;  &quot;).append(nameOf.apply(row.studentId())).append(&quot; - &quot;).append(row.response());</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">			if (row.eligibility() == Eligibility.ELIGIBLE) text.append(&quot; | eligible&quot;);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">			else if (row.eligibility() == Eligibility.INELIGIBLE) text.append(&quot; | not eligible: &quot;).append(row.reason());</span>
+<span class="fc" id="L65">			text.append('\n');</span>
+<span class="fc" id="L66">		}</span>
+<span class="fc" id="L67">		return text.toString();</span>
+	}
+	
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

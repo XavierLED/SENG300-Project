@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SearchMenu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.ui</a> &gt; <span class="el_source">SearchMenu.java</span></div><h1>SearchMenu.java</h1><pre class="source lang-java linenums">package com.team9.ui;
+
+import java.util.List;
+
+/**
+ * Abstract class to depict a search menu
+ * SearchMenu
+ * 
+ * @param &lt;C&gt; The class of object to search.
+ */
+public abstract class SearchMenu&lt;C&gt; {
+    List&lt;C&gt; searchList;
+
+<span class="nc" id="L14">    public SearchMenu(List&lt;C&gt; input) {</span>
+        // Clone the input list
+<span class="nc" id="L16">        this.searchList = input.stream().toList();</span>
+<span class="nc" id="L17">    }</span>
+
+    /**
+     * Searches the provided input and prompts a given message.
+     * This function is blocking and overwrites stdout
+     * This function will return a C value from search
+     * @param message The message to prompt
+     * @return The identified value from search or null if no value was found
+     */
+    public C search(String message, String errorMessage){
+        // Do this infinitely
+        while(true){
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if(searchList.size() == 0){</span>
+<span class="nc" id="L30">            ConsoleUtil.waitForInput(&quot;No searchable items.&quot;);</span>
+<span class="nc" id="L31">            return null;</span>
+        }
+        // Display the search list
+<span class="nc" id="L34">        display(searchList);</span>
+        // Get the result from the search list
+<span class="nc" id="L36">        String result = ConsoleUtil.readString(message, errorMessage, null, false);</span>
+        // Filter our search list
+<span class="nc" id="L38">        List&lt;C&gt; filteredList = searchList.stream().filter((object)-&gt;filter(object, result)).toList();</span>
+        // If there's no results notify the user
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if(filteredList.size() == 0){</span>
+            // If no continuation then we terminate
+<span class="nc bnc" id="L42" title="All 2 branches missed.">            if(!ConsoleUtil.getConfirmation(&quot;No results found for your search. Continue? (yes/no): &quot;)) return null;</span>
+            // Otherwise continue
+            continue;
+        }
+        // Get a choice from the user
+<span class="nc" id="L47">        int choice = ConsoleUtil.readChoice(&quot;Please choose a possible selection: &quot;, &quot;Invalid selection, please try again.&quot;, filteredList.stream().map((object)-&gt;object.toString()).toArray(String[]::new));</span>
+        // Chose to exit we continue
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if(choice == -1) return null;</span>
+        // Return the chosen list
+<span class="nc" id="L51">        return filteredList.get(choice);</span>
+        }
+    }
+    /**
+     * The abstract function
+     * @param object
+     * @return
+     */
+    protected abstract boolean filter(C object, String input);
+    /**
+     * Displays the list of objects. This is called before our message.
+     * Default just prints everything on a new line
+     * @param object
+     */
+    private void display(List&lt;C&gt; objects){
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        for(C object : objects){</span>
+<span class="nc" id="L67">            System.out.println(object.toString());</span>
+<span class="nc" id="L68">        }</span>
+<span class="nc" id="L69">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

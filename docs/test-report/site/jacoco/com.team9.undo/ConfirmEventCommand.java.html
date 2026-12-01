@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfirmEventCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.undo</a> &gt; <span class="el_source">ConfirmEventCommand.java</span></div><h1>ConfirmEventCommand.java</h1><pre class="source lang-java linenums">package com.team9.undo;
+import java.util.function.BiPredicate;
+import java.util.function.Supplier;
+import com.team9.event.EventManager;
+import com.team9.event.EventSnapshot;
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
+
+// Confirms a room and time for a draft event 
+
+public class ConfirmEventCommand implements Command {
+    private final Supplier&lt;EventManager&gt; events;
+    private final int eventId;
+    private final Room room;
+    private final TimeInterval slot;
+    private final BiPredicate&lt;Integer, TimeInterval&gt; isAvailable;
+    private EventSnapshot before;
+
+    /**
+     * @param events gives the current event manager (looked up each time, since loading replaces it)
+     * @param eventId the draft event to schedule
+     * @param room the chosen room
+     * @param slot the chosen date/time
+     * @param isAvailable whether a student's availability covers a slot
+     */
+    public ConfirmEventCommand(Supplier&lt;EventManager&gt; events, int eventId, Room room, TimeInterval slot,
+<span class="fc" id="L27">            BiPredicate&lt;Integer, TimeInterval&gt; isAvailable) {</span>
+<span class="fc" id="L28">        this.events = events;</span>
+<span class="fc" id="L29">        this.eventId = eventId;</span>
+<span class="fc" id="L30">        this.room = room;</span>
+<span class="fc" id="L31">        this.slot = slot;</span>
+<span class="fc" id="L32">        this.isAvailable = isAvailable;</span>
+<span class="fc" id="L33">    }</span>
+
+    // Rechecks and schedules the event, will throw error if it fails
+    @Override
+    public void execute() {
+<span class="fc" id="L38">        EventSnapshot snapshot = events.get().snapshot(eventId);</span>
+<span class="fc" id="L39">        events.get().confirm(eventId, room, slot, isAvailable);</span>
+<span class="fc" id="L40">        before = snapshot; // only kept once confirm succeeded</span>
+<span class="fc" id="L41">    }</span>
+
+    // Puts the event back to how it was before confirming
+    @Override
+    public void undo() {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (before == null) throw new IllegalStateException(&quot;Nothing to undo, the confirm never ran&quot;);</span>
+<span class="fc" id="L47">        events.get().restoreSnapshot(before);</span>
+<span class="fc" id="L48">    }</span>
+
+    @Override
+    public String describe() {
+<span class="fc" id="L52">        return &quot;Confirm event &quot; + eventId + &quot; in &quot; + room.getName() + &quot; at &quot; + slot;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

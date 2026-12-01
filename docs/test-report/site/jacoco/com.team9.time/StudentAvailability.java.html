@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudentAvailability.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.time</a> &gt; <span class="el_source">StudentAvailability.java</span></div><h1>StudentAvailability.java</h1><pre class="source lang-java linenums">package com.team9.time;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * The availability of ONE student: a chronological list of non-overlapping and non-adjacent intervals
+ * This class is immutable. plus() and minus() returns a new StudentAvailability object
+ * 			-failed edits cannot corrupt existing data (NFR-02)
+ * Missing availability means unavailable, so a student with no entry is empty()
+ * 
+ * StudentAvailability
+ */
+public final class StudentAvailability {
+<span class="fc" id="L18">	private static final StudentAvailability EMPTY = new StudentAvailability(List.of());</span>
+	
+	//Invariant: sorted, merged, unmodifiable
+	private final List&lt;TimeInterval&gt; intervals;
+	
+	/**
+	 * Private constructor, callers go through empty(), of(), plus(), minus()
+	 * @param intervals, an already merged/sorted list
+	 */
+<span class="fc" id="L27">	private StudentAvailability(List&lt;TimeInterval&gt; intervals) {</span>
+<span class="fc" id="L28">		this.intervals = intervals;</span>
+<span class="fc" id="L29">	}</span>
+	
+	/**
+	 * Gets an availability with no intervals (the student is unavaiable at every time)
+	 * @return the empty availability
+	 */
+	public static StudentAvailability empty() {
+<span class="fc" id="L36">		return EMPTY;</span>
+	}
+	
+	/**
+	 * Builds availability from any collection of intervals, merging overlapping and adjacent ones
+	 * Used when loading from storage**
+	 * @param input, the intervals in any order, may overlap
+	 * @return the merged availability
+	 * @throws IllegalArgumentException if the collection/element is null
+	 */
+	public static StudentAvailability of(Collection&lt;TimeInterval&gt; input) {
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">		if (input == null) throw new IllegalArgumentException(&quot;Intervals may not be null&quot;);</span>
+		
+<span class="fc bfc" id="L49" title="All 2 branches covered.">		for (TimeInterval interval : input) {</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">			if (interval == null) throw new IllegalArgumentException(&quot;Intevals may not contain null&quot;);</span>
+<span class="fc" id="L51">		}</span>
+		
+<span class="fc" id="L53">		return new StudentAvailability(merge(input));</span>
+	}
+	
+	/**
+	 * Adds an interval, merging it with any it overlaps or touches
+	 * @param added, the interval to add
+	 * @return a new availability including the interval
+	 * @throws IllegalArgumentException if added is null
+	 */
+	public StudentAvailability plus(TimeInterval added) {
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">		if (added == null) throw new IllegalArgumentException(&quot;Interval may not be null&quot;);</span>
+		
+<span class="fc" id="L65">		List&lt;TimeInterval&gt; all = new ArrayList&lt;&gt;(intervals);</span>
+<span class="fc" id="L66">		all.add(added);</span>
+<span class="fc" id="L67">		return new StudentAvailability(merge(all));</span>
+	}
+	
+	/**
+	 * Removes an interval, if it falls in the middle of an existing interval, that interval is split
+	 * Eg. removing 10:00-11:00 from 09:00-12:00 leaves 09:00-10:00 and 11:00-12:00
+	 * Removing time that was already unavailable does nothing
+	 * 
+	 * @param removed, the span to remove
+	 * @return a new availability without that time
+	 * @throws IllegalArgumentException if removed is null
+	 */
+	public StudentAvailability minus(TimeInterval removed) {
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">		if (removed == null) throw new IllegalArgumentException(&quot;Interval may not be null&quot;);</span>
+		
+<span class="fc" id="L82">		List&lt;TimeInterval&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">		for (TimeInterval existing : intervals) {</span>
+			//Untouched intervals are kept as they are
+<span class="fc bfc" id="L85" title="All 2 branches covered.">			if (!existing.overlaps(removed)) {</span>
+<span class="fc" id="L86">				result.add(existing);</span>
+<span class="fc" id="L87">				continue;</span>
+			}
+			//Keep whatever sticks out on left and on right of removed span
+			//Two pieces can never be adjacent because the removed span sits between them
+<span class="fc bfc" id="L91" title="All 2 branches covered.">			if (existing.start().isBefore(removed.start()))</span>
+<span class="fc" id="L92">				result.add(new TimeInterval(existing.date(), existing.start(), removed.start()));</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">			if (removed.end().isBefore(existing.end()))</span>
+<span class="fc" id="L94">				result.add(new TimeInterval(existing.date(), removed.end(), existing.end()));</span>
+<span class="fc" id="L95">		}</span>
+<span class="fc" id="L96">		return new StudentAvailability(List.copyOf(result));</span>
+	}
+	
+	/**
+	 * Checks whether the student is available for a whole event slot
+	 * Since adjacent intervals were merged, one interval must cover the slot itself
+	 * So 09:00-10:00 + 10:00-11:00 correctly covers 09:30-10:30
+	 * 
+	 * @param slot, the event's date and start/end
+	 * @return true only if a single interval covers the complete slot
+	 * @throws IllegalArgumentException if slot is null
+	 */
+	public boolean covers(TimeInterval slot) {
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">		if (slot == null) throw new IllegalArgumentException(&quot;Slot may not be null&quot;);</span>
+<span class="fc" id="L110">		return intervals.stream().anyMatch(interval -&gt; interval.covers(slot));</span>
+	}
+	
+	/**
+	 * Gets every interval in chronological order
+	 * @return an unmodifiable merged list
+	 */
+	public List&lt;TimeInterval&gt; intervals() {
+<span class="fc" id="L118">		return intervals;</span>
+	}
+	
+	/**
+	 * Gets the intervals falling on one date
+	 * @param date, the date to look at
+	 * @return an unmodifiable chronological list, empty if none
+	 */
+	public List&lt;TimeInterval&gt; intervalsOn(LocalDate date) {
+<span class="nc" id="L127">		return intervals.stream().filter(interval -&gt; interval.date().equals(date)).toList();</span>
+	}
+	
+	/**
+	 * Checks if student has no availability at all
+	 * @return true if there are no intervals
+	 */
+	public boolean isEmpty() {
+<span class="fc" id="L135">		return intervals.isEmpty();</span>
+	}
+	
+	/**
+	 * Sorts intervals and merges any that overlap/touch
+	 * @param input, the raw intervals
+	 * @return a sorted, merged, unmodifiable list
+	 */
+	private static List&lt;TimeInterval&gt; merge(Collection&lt;TimeInterval&gt; input) {
+<span class="fc" id="L144">		List&lt;TimeInterval&gt; sorted = new ArrayList&lt;&gt;(input);</span>
+<span class="fc" id="L145">		List&lt;TimeInterval&gt; merged = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L146">		Collections.sort(sorted);</span>
+		
+<span class="fc bfc" id="L148" title="All 2 branches covered.">		for (TimeInterval next : sorted) {</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">			if (!merged.isEmpty()) {</span>
+<span class="fc" id="L150">				TimeInterval last = merged.get(merged.size()-1);</span>
+				
+				//Because the list is sorted, next can only join the most recent interval
+				//touches() is what makes 09:00-10:00 and 10:00-11:00 become one interval
+<span class="pc bpc" id="L154" title="1 of 4 branches missed.">				if (last.overlaps(next) || last.touches(next)) {</span>
+<span class="fc" id="L155">					merged.set(merged.size()-1, last.union(next));</span>
+<span class="fc" id="L156">					continue;</span>
+				}
+			}
+<span class="fc" id="L159">			merged.add(next);</span>
+<span class="fc" id="L160">		}</span>
+<span class="fc" id="L161">		return List.copyOf(merged);</span>
+ 	}
+	
+	/**
+	 * 2 availabilities are equal when they hold the same merged intervals
+	 */
+	@Override
+	public boolean equals(Object o) {
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">		return o instanceof StudentAvailability other &amp;&amp; intervals.equals(other.intervals);</span>
+	}
+	
+	/**
+	 * Implements hashcode via the intervals
+	 */
+	@Override
+	public int hashCode() {
+<span class="nc" id="L177">		return intervals.hashCode();</span>
+	}
+	
+	/**
+	 * Returns the intervals as a string
+	 */
+	@Override
+	public String toString() {
+<span class="fc" id="L185">		return intervals.toString();</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

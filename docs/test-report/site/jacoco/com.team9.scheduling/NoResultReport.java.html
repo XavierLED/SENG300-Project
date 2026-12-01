@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NoResultReport.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.scheduling</a> &gt; <span class="el_source">NoResultReport.java</span></div><h1>NoResultReport.java</h1><pre class="source lang-java linenums">package com.team9.scheduling;
+
+import java.util.Map;
+
+/**
+ * Why a search found nothing (FR-04). Every candidate (room, date and start time) is counted once,
+ * under the first reason that rejected it: a room rule, or else the minimum attendance.
+ * NoResultReport
+ * @param candidatesChecked how many room/date/time candidates were examined
+ * @param roomRejections candidates rejected because of the room (any room rule)
+ * @param attendanceRejections candidates whose room was fine but too few invitees could attend
+ * @param roomRejectionsByRule the room rejections split by rule, in the order the rules run
+ */
+<span class="fc" id="L14">public record NoResultReport(int candidatesChecked, int roomRejections, int attendanceRejections,</span>
+                             Map&lt;String, Integer&gt; roomRejectionsByRule) {
+
+    /** @return multi-line text for the organizer */
+    public String describe() {
+<span class="fc" id="L19">        StringBuilder text = new StringBuilder();</span>
+<span class="fc" id="L20">        text.append(&quot;No valid room and time was found. &quot;).append(candidatesChecked).append(&quot; candidates were checked.\n&quot;);</span>
+<span class="fc" id="L21">        text.append(&quot;  Rejected because of the room: &quot;).append(roomRejections).append('\n');</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        for (Map.Entry&lt;String, Integer&gt; entry : roomRejectionsByRule.entrySet())</span>
+<span class="fc" id="L23">            text.append(&quot;    &quot;).append(entry.getKey()).append(&quot;: &quot;).append(entry.getValue()).append('\n');</span>
+<span class="fc" id="L24">        text.append(&quot;  Rejected because too few invitees could attend: &quot;).append(attendanceRejections).append('\n');</span>
+<span class="fc" id="L25">        return text.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

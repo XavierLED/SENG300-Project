@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StudentManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.student</a> &gt; <span class="el_source">StudentManager.java</span></div><h1>StudentManager.java</h1><pre class="source lang-java linenums">package com.team9.student;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.Comparator;
+
+/**
+ * Singleton class to manage, create, and edit students for CampusPlan
+ * StudentManager
+ */
+public class StudentManager {
+<span class="fc" id="L14">    private int seedID = 0;</span>
+<span class="fc" id="L15">    private HashMap&lt;Integer, Student&gt; students = new HashMap&lt;&gt;();</span>
+    // Create our singleton at this instance
+<span class="fc" id="L17">    private static StudentManager manager = new StudentManager();</span>
+    /**
+     * Constructs a StudentManager instance, this is intentially private to prevent other classes from instantiating StudentManager
+     */
+<span class="fc" id="L21">    private StudentManager() {}</span>
+
+    /**
+     * Returns the shared StudentManager instance
+     * @return the StudentManager instance
+     */
+    public static StudentManager getManager() {
+<span class="fc" id="L28">        return StudentManager.manager;</span>
+    }
+
+    /**
+     * Creates a student using the specified name and email
+     * @param name the name of the student
+     * @param email the email address of the student
+     * @return the created student
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    public Student createStudent(String name, String email) throws IllegalArgumentException {
+        // Generate an id by repeatably incrementing our seedID until we no-longer fetch a valid student
+        int id;
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        while(this.getStudent(id = seedID++) != null);</span>
+        // Call our private student method
+<span class="fc" id="L43">        return createStudent(id, name, email);</span>
+    }
+
+    /**
+     * Creates a student using the specified name and email
+     * @param name the name of the student
+     * @param email the email address of the student
+     * @return the created student
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    private Student createStudent(int id, String name, String email) throws IllegalArgumentException {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">    	if (students.containsKey(id)) throw new IllegalArgumentException(&quot;Duplicate student ID: &quot; + id);</span>
+        // Trim both name and email
+<span class="fc" id="L56">        name = name.trim();</span>
+<span class="fc" id="L57">        email = email.trim();</span>
+        // Validate the name and email provided
+<span class="fc" id="L59">        this.validateName(name);</span>
+<span class="fc" id="L60">        this.validateEmail(email);</span>
+        // Create the new student and add it into our hashmap
+<span class="fc" id="L62">        Student newStudent = new Student(id, name, email);</span>
+<span class="fc" id="L63">        students.put(id, newStudent);</span>
+<span class="fc" id="L64">        return newStudent;</span>
+    }
+    /**
+     * Validates a name and throws an IllegalArgumentException if the name is invalid
+     * @param name The name to be validated
+     */
+    private void validateName(String name){
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if(!isValidName(name)) throw new IllegalArgumentException(&quot;Invalid name provided: &quot; + name);</span>
+<span class="fc" id="L72">    }</span>
+    /**
+     * Validates an email by checking format and uniqueness
+     * Throws an IllegalArgumentException if the name is invalid
+     * @param email The email to be validated
+     */
+    private void validateEmail(String email){
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if(!isValidEmail(email)) throw new IllegalArgumentException(&quot;Invalid email provided: &quot; + email);</span>
+        // Validate that this email address is actually unique
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if(filterStudents((student)-&gt;student.getInsensitiveEmail().equals(email.toLowerCase())).size() != 0) throw new IllegalArgumentException(&quot;Email already in use: &quot; + email);</span>
+<span class="fc" id="L82">    }</span>
+    /**
+     * Validates a provided name string
+     * @param name The name to validate
+     * @return True if the name falls within the required specifications 1-100 characters
+     */
+    public boolean isValidName(String name){
+        // Check if the name is within the valid parameters
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        return name.length() &lt;= 100 &amp;&amp; name.length() &gt;= 1;</span>
+    }
+    /**
+     * Validates a provided email string
+     * @param email The email to validate
+     * @return True if the email follows the format &lt;non-whitespace&gt;@&lt;non-whitespace&gt;.&lt;non-whitespace&gt; and of course no whitespace
+     */
+    public boolean isValidEmail(String email){
+        // We use a regex to check if the email matches the format. I searched up IETF email rules and they are ridiculous
+        // We will just assume emails are in the following formats &lt;non-whitespace&gt;@&lt;non-whitespace&gt;.&lt;non-whitespace&gt;
+<span class="fc" id="L100">        return email.matches(&quot;[^@\\s]+@[^@\\s]+&quot;);</span>
+    }
+
+    /**
+     * Retrieves a student using the specified ID
+     * @param id the ID of the student to retrieve
+     * @return the matching student
+     */
+    public Student getStudent(int id) {
+<span class="fc" id="L109">        return this.students.get(id);</span>
+    }
+    /**
+     * Retrieves a student using the specified email
+     * @param email the email of the student to retrieve
+     * @return the matching student
+     */
+    public Student getStudent(String email) {
+        // We filter the students and depending on results return either the student or null
+<span class="fc" id="L118">        List&lt;Student&gt; result = filterStudents((student)-&gt;student.getInsensitiveEmail().equals(email.trim().toLowerCase()));</span>
+        // If there are no results return null
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        return result.size() == 0 ? null : result.getFirst();</span>
+    }
+
+    /**
+     * Filters students according to the supplied predicate
+     * @param filter the filter used to filter students, passed directly into a stream
+     * @return a list of students matching the filter
+     */
+    private List&lt;Student&gt; filterStudents(
+            Predicate&lt;Student&gt; filter) {
+                // Simply stream our students and apply to filter exactly
+<span class="fc" id="L131">                return students.values().stream().filter(filter).toList();</span>
+    }
+    
+    /**
+     * Get every student ordered by ID, used when saving
+     * @return
+     */
+    public List&lt;Student&gt; getAll() {
+<span class="fc" id="L139">    	return students.values().stream().sorted(Comparator.comparingInt(Student::getID)).toList();</span>
+    }
+
+    /**
+     * Updates the name of the specified student
+     * @param student the student whose name will be updated
+     * @param name the new name
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    public void editName(Student student, String name) throws IllegalArgumentException {
+        // Trim the name
+<span class="fc" id="L150">        name = name.trim();</span>
+        // Validate the name before editing
+<span class="fc" id="L152">        validateName(name);</span>
+        // Edit the student name
+<span class="fc" id="L154">        student.updateName(name);</span>
+<span class="fc" id="L155">    }</span>
+
+    /**
+     * Updates the email address of the specified student
+     * @param student the student whose email will be updated
+     * @param email the new email address
+     * @throws IllegalArgumentException if the supplied arguments are invalid
+     */
+    public void editEmail(Student student, String email) throws IllegalArgumentException {
+        // Trim the email
+<span class="fc" id="L165">        email = email.trim();</span>
+        // Validate the email of the student
+<span class="fc" id="L167">        validateEmail(email);</span>
+        // Update the student email
+<span class="fc" id="L169">        student.updateEmail(email);</span>
+<span class="fc" id="L170">    }</span>
+
+    /**
+     * Searches for students by name
+     * @param name the name to search for
+     * @return a list of students matching the specified name
+     */
+    public List&lt;Student&gt; searchName(String name) {
+        // Filter our all students thats name starts with the provided string
+<span class="nc" id="L179">        return filterStudents((student)-&gt;student.getName().startsWith(name));</span>
+    }
+
+    /**
+     * Searches for students by email address, this uses trimmed and lowercased search
+     * @param email the email address to search for
+     * @return a list of students matching the specified email
+     */
+    public List&lt;Student&gt; searchEmail(String email) {
+        // Filter all our students with the case insensitive emails -&gt; trimming + toLowerCase
+<span class="nc" id="L189">        return filterStudents((student)-&gt;student.getInsensitiveEmail().startsWith(email.trim().toLowerCase()));</span>
+    }
+
+    /**
+     * Imports students from the supplied list of student records
+     * @param records, the list of student records to import, expected as a Map&lt;String, String&gt; where each key matches the values of 
+     * @throws IllegalArgumentException if the supplied records are invalid
+     * @return A list of the newly added students
+     */
+    public List&lt;Student&gt; importStudents(List&lt;Map&lt;String, String&gt;&gt; records) throws IllegalArgumentException {
+        //Remember current state so a failure part-way leaves nothing behind
+<span class="fc" id="L200">    	HashMap&lt;Integer, Student&gt; backup = new HashMap&lt;&gt;(this.students);</span>
+<span class="fc" id="L201">        int seedBackup = this.seedID;</span>
+<span class="fc" id="L202">        List&lt;Student&gt; newStudents = new ArrayList&lt;&gt;();</span>
+        
+        try {
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        	for (Map&lt;String, String&gt; record : records) {</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        		for (String key : new String[] {&quot;id&quot;, &quot;name&quot;, &quot;email&quot;}) {</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">        			if (record.get(key) == null) throw new IllegalArgumentException(&quot;Expected key in student: &quot; + key);</span>
+        		}
+<span class="fc" id="L209">        		newStudents.add(createStudent(Integer.parseInt(record.get(&quot;id&quot;)), record.get(&quot;name&quot;), record.get(&quot;email&quot;)));</span>
+<span class="fc" id="L210">        	}</span>
+<span class="fc" id="L211">        } catch (IllegalArgumentException e ) {</span>
+<span class="fc" id="L212">        	this.students.clear();</span>
+<span class="fc" id="L213">        	this.students.putAll(backup);</span>
+<span class="fc" id="L214">        	this.seedID = seedBackup;</span>
+<span class="fc" id="L215">        	throw e;</span>
+<span class="fc" id="L216">        }</span>
+<span class="fc" id="L217">        return newStudents;</span>
+    }
+    /**
+     * Resets the records of the student manager. This is intended only for testing
+     */
+    public void reset(){
+<span class="fc" id="L223">        this.seedID = 0;</span>
+<span class="fc" id="L224">        this.students.clear();</span>
+<span class="fc" id="L225">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
