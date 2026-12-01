@@ -1,0 +1,138 @@
+package com.team9.scheduling;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
+
+import com.team9.event.EligibilityRules;
+import com.team9.event.Event;
+import com.team9.event.EventDraft;
+import com.team9.event.EventStatus;
+import com.team9.room.Room;
+import com.team9.time.OpeningHours;
+import com.team9.time.StudentAvailability;
+import com.team9.time.TimeInterval;
+
+/**
+ * Finds the best rooms and times for a draft event (FR-04). It never changes any data.
+ * <p>
+ * A candidate is one room at one start time on one date of the event's window. The room rules (Strategy pattern,
+ * see RoomRule) run first, in a fixed order. Then the attendance rule: enough invitees must be eligible
+ * (see EligibilityRules). Valid candidates are ranked by most eligible invitees, then earliest date and time,
+ * then fewest unused seats, then lowest room ID, so the order is always the same. The best five are returned.
+ * SchedulingService
+ */
+public class SchedulingService {
+    /** How many suggestions are shown */
+    public static final int MAX_SUGGESTIONS = 5;
+
+    private record NamedRule(String label, RoomRule rule) {}
+
+    private final Supplier<List<Event>> events;
+    private final Supplier<List<Room>> rooms;
+    private final IntFunction<StudentAvailability> availability;
+    private final List<NamedRule> roomRules;
+
+    /**
+     * Creates a service with the standard room rules: capacity, features, room free.
+     * @param events gives every event (looked up on each search)
+     * @param rooms gives every room
+     * @param availability gives a student's availability by ID
+     * @throws IllegalArgumentException if an argument is null
+     */
+    public SchedulingService(Supplier<List<Event>> events, Supplier<List<Room>> rooms,
+            IntFunction<StudentAvailability> availability) {
+        if (events == null || rooms == null || availability == null)
+            throw new IllegalArgumentException("Events, rooms and availability are required");
+        this.events = events;
+        this.rooms = rooms;
+        this.availability = availability;
+        // The order matters: it decides which reason a rejected candidate is counted under
+        this.roomRules = List.of(
+                new NamedRule("Room too small", new CapacityRule()),
+                new NamedRule("Missing a required feature", new FeatureRule()),
+                new NamedRule("Room already booked", new RoomFreeRule(events)));
+    }
+
+    /**
+     * Searches every room, date and start time for the event
+     * @param event the draft event to plan
+     * @return up to five suggestions and the counts behind them
+     * @throws IllegalArgumentException if the event is null
+     * @throws IllegalStateException if the event is not a DRAFT
+     */
+    public SuggestionResult suggest(Event event) {
+        if (event == null) throw new IllegalArgumentException("Event is required");
+        if (event.getStatus() != EventStatus.DRAFT)
+            throw new IllegalStateException("Only DRAFT events can be planned, but event " + event.getID()
+                    + " is " + event.getStatus());
+
+        EventDraft plan = event.getPlan();
+        List<Event> allEvents = events.get();
+        List<Room> allRooms = rooms.get();
+
+        List<Suggestion> valid = new ArrayList<>();
+        Map<String, Integer> byRule = new LinkedHashMap<>();
+        for (NamedRule rule : roomRules) byRule.put(rule.label(), 0);
+        int checked = 0, roomRejections = 0, attendanceRejections = 0;
+
+        for (LocalDate date = plan.windowStart(); !date.isAfter(plan.windowEnd()); date = date.plusDays(1)) {
+            for (LocalTime start = OpeningHours.OPEN;
+                    !start.plusMinutes(plan.durationMinutes()).isAfter(OpeningHours.CLOSE);
+                    start = start.plusMinutes(OpeningHours.STEP_MINUTES)) {
+                TimeInterval slot = new TimeInterval(date, start, start.plusMinutes(plan.durationMinutes()));
+
+                // Who can attend does not depend on the room, so work it out once per time
+                List<Integer> eligible = new ArrayList<>();
+                Map<Integer, String> reasons = new LinkedHashMap<>();
+                for (int studentId : plan.invitees()) {
+                    Optional<String> reason = EligibilityRules.ineligibleReason(
+                            studentId, slot, availability.apply(studentId), event.getID(), allEvents);
+                    if (reason.isEmpty()) eligible.add(studentId);
+                    else reasons.put(studentId, reason.get());
+                }
+                boolean enoughPeople = eligible.size() >= plan.minAttendance();
+
+                for (Room room : allRooms) {
+                    checked++;
+                    String failedRule = firstFailedRule(room, slot, event);
+                    if (failedRule != null) {
+                        roomRejections++;
+                        byRule.merge(failedRule, 1, Integer::sum);
+                    } else if (!enoughPeople) {
+                        attendanceRejections++;
+                    } else {
+                        valid.add(new Suggestion(room, slot, eligible, reasons,
+                                room.getCapacity() - plan.invitees().size()));
+                    }
+                }
+            }
+        }
+
+        valid.sort(Comparator
+                .comparingInt((Suggestion s) -> s.eligible().size()).reversed()
+                .thenComparing(Suggestion::slot)
+                .thenComparingInt(Suggestion::unusedSeats)
+                .thenComparingInt(s -> s.room().getID()));
+        List<Suggestion> top = List.copyOf(valid.subList(0, Math.min(MAX_SUGGESTIONS, valid.size())));
+        return new SuggestionResult(top, valid.size(),
+                new NoResultReport(checked, roomRejections, attendanceRejections, byRule));
+    }
+
+    /**
+     * Runs the room rules in order and returns the label of the first one that fails
+     * @return the label of the failed rule, or null if every rule passed
+     */
+    private String firstFailedRule(Room room, TimeInterval slot, Event event) {
+        for (NamedRule rule : roomRules)
+            if (!rule.rule().check(room, slot, event).passed()) return rule.label();
+        return null;
+    }
+}
