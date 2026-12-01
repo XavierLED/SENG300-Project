@@ -332,7 +332,7 @@ public class AttendanceServiceTest {
         assertEquals(Eligibility.ELIGIBLE, summary.rows().get(0).eligibility());
         assertEquals(Eligibility.ELIGIBLE, summary.rows().get(1).eligibility());
         assertEquals(Eligibility.INELIGIBLE, summary.rows().get(2).eligibility());
-        assertTrue(summary.rows().get(2).reason().contains("not available"));
+        assertTrue(summary.rows().get(2).reason().contains("Not available"));
     }
 
     @Test

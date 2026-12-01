@@ -138,13 +138,13 @@ public class EligibilityRulesTest {
     @Test
     void partialAvailabilityIsNotEnough() {
         Optional<String> reason = EligibilityRules.ineligibleReason(1, slot("13:00", "14:00"), free("13:00", "13:30"), NONE, manager.getAll());
-        assertTrue(reason.orElseThrow().contains("not available"));
+        assertTrue(reason.orElseThrow().contains("Not available"));
     }
 
     @Test
     void missingAvailabilityMeansUnavailable() {
         Optional<String> reason = EligibilityRules.ineligibleReason(1, slot("13:00", "14:00"), StudentAvailability.empty(), NONE, manager.getAll());
-        assertTrue(reason.orElseThrow().contains("not available"));
+        assertTrue(reason.orElseThrow().contains("Not available"));
     }
 
     @Test
