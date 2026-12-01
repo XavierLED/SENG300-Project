@@ -61,9 +61,11 @@ Repo: https://github.com/XavierLED/SENG300-Project
 - `EventManager` contained unfinished undo calls (`history.newAction(...)` in `createDraft`, `editDraft`
   and `cancel`) that did not compile and would have recorded each change twice. They were removed. 
   ([PR #14] (https://github.com/XavierLED/SENG300-Project/pull/14))
-  Undo history now lives only in `CampusPlanApp`. (TODO add PR link)
+  Undo history now lives only in `CampusPlanApp`.  
+  ([PR #14] (https://github.com/XavierLED/SENG300-Project/pull/14))
 - Refusing to remove availability printed "has acceptedevent 2" with a missing space. Fixed. The main
-  menu label "Manage Availablility" was also corrected. (TODO add PR link)
+  menu label "Manage Availablility" was also corrected.  
+  ([PR #14] (https://github.com/XavierLED/SENG300-Project/pull/14))
 - Merge conflicts between FR-05 and FR-07 (event menu, `EventManager`, `traceability.csv`)
   resolved, keeping both features. ([PR #2](https://github.com/XavierLED/SENG300-Project/pull/2))
 
@@ -105,7 +107,8 @@ Repo: https://github.com/XavierLED/SENG300-Project
   ([PR #1](https://github.com/XavierLED/SENG300-Project/pull/1),
   [PR #2](https://github.com/XavierLED/SENG300-Project/pull/2),
   [PR #4](https://github.com/XavierLED/SENG300-Project/pull/4),
-  [PR #12](https://github.com/XavierLED/SENG300-Project/pull/12)).
+  [PR #12](https://github.com/XavierLED/SENG300-Project/pull/12),
+  [PR #14](https://github.com/XavierLED/SENG300-Project/pull/14)).
 - `attribution.md`: P2 entries added.
 
 ### Tests
@@ -114,7 +117,7 @@ Repo: https://github.com/XavierLED/SENG300-Project
   The FR-04, FR-06 and FR-08 work adds about 34 new tests (`SchedulingServiceTest`, `UndoRedoTest`)
   on top of the FR-06 tests.
 
-  Total Tests by PR #13 = 280 tests
+  Total Tests by PR #14 = 280 tests
 
 ## P1 (2026-10-26)
 
