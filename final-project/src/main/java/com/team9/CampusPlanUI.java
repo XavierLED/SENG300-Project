@@ -1,5 +1,8 @@
 package com.team9;
  
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -241,9 +244,11 @@ public class CampusPlanUI {
     	for (;;) {
     		System.out.println("Welcome to the event menu.");
     		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
-    				"View events",
+    				"View event details",
+    				"List events by date",
     				"Create draft event",
-    				"Edit draft event"
+    				"Edit draft event",
+    				"Export event roster (CSV)"
     			});
     		if (userChoice == -1)
     			break;
@@ -254,14 +259,83 @@ public class CampusPlanUI {
     					ConsoleUtil.waitForInput(describe(event));
     				break;
     			case 1:
-    				createDraft();
+    				listEvents();
     				break;
     			case 2:
+    				createDraft();
+    				break;
+    			case 3:
     				editDraft();
+    				break;
+    			case 4:
+    				exportRoster();
     				break;
     			default:
     				break;
     		}
+    	}
+    }
+
+    /**
+     * Lists events by date, optionally only one status and/or one date (FR-07)
+     */
+    private void listEvents() {
+    	EventStatus[] statuses = EventStatus.values();
+    	String[] choices = new String[statuses.length + 1];
+    	choices[0] = "All statuses";
+    	for (int i = 0; i < statuses.length; i++)
+    		choices[i + 1] = statuses[i] + " only";
+
+    	int choice = ConsoleUtil.readChoice("Which events do you want to list?", "Invalid choice, try again", choices);
+    	if (choice == -1)
+    		return;
+    	EventStatus status = choice == 0 ? null : statuses[choice - 1];
+
+    	LocalDate date = null;
+    	if (ConsoleUtil.getConfirmation("Only show events on one date? (yes/no)"))
+    		date = readDate("Date");
+
+    	String filters = (status == null ? "" : " " + status + " only") + (date == null ? "" : " on " + date);
+    	List<Event> listed = app.listEvents(status, date);
+    	if (listed.isEmpty()) {
+    		ConsoleUtil.waitForInput("No events found" + (filters.isEmpty() ? "" : " (" + filters.trim() + ")") + ".");
+    		return;
+    	}
+    	StringBuilder text = new StringBuilder("Events by date" + (filters.isEmpty() ? "" : " (" + filters.trim() + ")") + ":");
+    	for (Event event : listed) {
+    		String when = event.getScheduled()
+    				.map(slot -> slot.date() + " " + slot.start() + "-" + slot.end())
+    				.orElse("window " + event.getPlan().windowStart() + " to " + event.getPlan().windowEnd());
+    		text.append("\n ").append(when).append(" | ").append(event);
+    	}
+    	ConsoleUtil.waitForInput(text.toString());
+    }
+
+    /**
+     * Exports the roster of one event to a CSV file (FR-07)
+     */
+    private void exportRoster() {
+    	Event event = chooseEvent();
+    	if (event == null)
+    		return;
+
+    	String defaultName = "roster-event-" + event.getID() + ".csv";
+    	String fileName = ConsoleUtil.readString("File to save to (leave blank for " + defaultName + "): ", "Invalid file name.", null, true).trim();
+    	if (fileName.isEmpty())
+    		fileName = defaultName;
+
+    	try {
+    		Path file = Path.of(fileName);
+    		if (Files.exists(file) && !ConsoleUtil.getConfirmation(file.toAbsolutePath() + " already exists. Replace it? (yes/no)")) {
+    			ConsoleUtil.waitForInput("Export cancelled, nothing was written.");
+    			return;
+    		}
+    		Path written = app.exportRoster(event.getID(), file);
+    		ConsoleUtil.waitForInput("Roster exported to " + written);
+    	} catch (InvalidPathException e) {
+    		ConsoleUtil.waitForInput("That is not a valid file name: " + e.getMessage());
+    	} catch (IllegalArgumentException | IOException e) {
+    		ConsoleUtil.waitForInput("The roster was not exported: " + e.getMessage());
     	}
     }
     
@@ -464,7 +538,7 @@ public class CampusPlanUI {
 			String text = ConsoleUtil.readString(label + " (yyyy-mm-dd): ", "Invalid input", null, false);
 			try {
 				return LocalDate.parse(text);
-			} catch (IllegalArgumentException e) {
+			} catch (DateTimeParseException e) {
 				System.out.println("Please enter a date in format stated.");
 			}
 		}
@@ -480,7 +554,7 @@ public class CampusPlanUI {
     		String text = ConsoleUtil.readString(label + " (hh:mm, 24-hour): ", "Invalid input.", null, false);
     		try {
     			return LocalTime.parse(text);
-    		} catch (IllegalArgumentException e) {
+    		} catch (DateTimeParseException e) {
     			System.out.println("Please enter a time in format stated.");
     		}
     	}
