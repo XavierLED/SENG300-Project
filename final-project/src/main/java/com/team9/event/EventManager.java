@@ -136,6 +136,33 @@ public class EventManager implements CommitmentChecker {
         event.replacePlan(draft);
         return event;
     }
+    
+    /**
+     * Records one invitee's response, this checks only the rules that belong to the event itself.
+     * It doesn't check availability or clashes with other events
+     * @param eventId, the ID of the event
+     * @param studentId, the invitee answering
+     * @param response, the new response
+     * @return true if the response changed, false if it already had a value
+     * @throws IllegalArgumentException if the event is unknown, cancelled, response is null, student not invited, or ACCEPTED is set on event that isn't SCHEDULED
+     */
+    public boolean recordResponse(int eventId, int studentId, Response response) throws IllegalArgumentException {
+    	Event event = events.get(eventId);
+    	if (event == null) throw new IllegalArgumentException("Unknown event ID: " + eventId);
+    	if (response == null) throw new IllegalArgumentException("A response is required");
+    	if (event.getStatus() == EventStatus.CANCELLED)
+    		throw new IllegalArgumentException("Event " + eventId + " is cancelled, its responses cannot be changed");
+    	if (!event.getResponses().containsKey(studentId))
+    		throw new IllegalArgumentException("Student " + studentId + " is not invited to event " + eventId);
+    	if (response == Response.ACCEPTED && event.getStatus() != EventStatus.SCHEDULED)
+    		throw new IllegalArgumentException("A student can only accept a SCHEDULED event, but event is " + event.getStatus());
+    	if (response == Response.ACCEPTED && event.getStatus() != EventStatus.SCHEDULED)
+    		throw new IllegalArgumentException();
+    	if (event.getResponses().get(studentId) == response) return false;
+    	
+    	event.setResponse(studentId, response);
+    	return true;
+    }
 
     /**
      * Find an event by ID
