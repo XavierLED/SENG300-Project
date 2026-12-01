@@ -87,6 +87,16 @@ public class Event {
     }
     
     /**
+     * Sets ones invitee's response. Only meant to be called by EventManager.recordResponse
+     * Pre-validated by that call.
+     * @param studentId, the invitee, already checked to be invited
+     * @param response, the new response
+     */
+    void setResponse(int studentId, Response response) {
+    	responses.put(studentId, response);
+    }
+    
+    /**
      * Sets the saved stae ofa this event when it loaded from storage
      * @param status, the saved status
      * @param responses, the saved responses. Already checked to cover exactly the invitees
