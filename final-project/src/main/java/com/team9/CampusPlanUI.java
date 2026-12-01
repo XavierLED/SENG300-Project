@@ -92,7 +92,6 @@ public class CampusPlanUI {
         System.out.println("Thank you for using CampusPlan!");
     }
 
-    
     //--------------------------------------------STUDENTS MENU--------------------------------------------------
     /**
      * The student menu for editing/creating/searching students
