@@ -19,7 +19,12 @@ import com.team9.time.StudentAvailability;
 import com.team9.time.TimeInterval;
 
 /**
+ * Application operations for attendance (FR-06). Needs both eventmanager and availabilitymanager
+ * The UI must record responses and remove availability through this class. Calling EventManager.recordResponse
+ * or availabilityManager.removeInterval directly skips the availablity/conflict rules
  * 
+ * Every operation checks everything first and changes data only when it will suceed for NFR-02
+ * AttendanceService
  */
 public class AttendanceService {
 	private final EventManager events;
