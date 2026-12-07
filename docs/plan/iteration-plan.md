@@ -6,7 +6,7 @@
 | --------- | ------------------------- | ----------- | ------------ |
 | P1        | Mon 26 Oct 2026, 11:59 PM | N/A         | N/A          |
 | P2        | Mon 16 Nov 2026, 11:59 PM | Xavier      | Christopher  |
-| P3        | Wed 9 Dec 2026, 11:59 PM  | TBD         | TBD          |
+| P3        | Wed 9 Dec 2026, 11:59 PM  | Christopher         | Justin          |
 
 ## P1: Requirements and first release (FR-01 to FR-03)
 
