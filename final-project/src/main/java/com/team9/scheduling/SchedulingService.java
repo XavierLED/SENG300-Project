@@ -17,6 +17,7 @@ import com.team9.event.EligibilityRules;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventStatus;
+import com.team9.event.Response;
 import com.team9.room.Room;
 import com.team9.time.OpeningHours;
 import com.team9.time.StudentAvailability;
@@ -91,7 +92,97 @@ public class SchedulingService {
         if (event.getStatus() != EventStatus.DRAFT)
             throw new IllegalStateException("Only DRAFT events can be planned, but event " + event.getID()
                     + " is " + event.getStatus());
+        return search(event, null, null);
+    }
 
+    /**
+     * Suggests replacement room/time combinations for a SCHEDULED event. Uses the events original
+     * invitees, duration, features, minimum attendance and date window, and the same rules and ranking as suggest.
+     * The events current room and time is left out. Only this events own booking and accepted invitees are ignored,
+     * every other conflict and closure still applies. Nothing is changed.
+     * @param event the scheduled event to replan
+     * @return up to five ranked replacements, and the rejection counts if there are none
+     * @throws IllegalArgumentException if event is null
+     * @throws IllegalStateException if the event is not SCHEDULED
+     */
+    public SuggestionResult suggestReplacements(Event event) {
+        if (event == null) throw new IllegalArgumentException("Event is required");
+        if (event.getStatus() != EventStatus.SCHEDULED)
+            throw new IllegalStateException("Only SCHEDULED events can be replanned, but event " + event.getID()
+                    + " is " + event.getStatus());
+        return search(event, event.getRoom().orElseThrow(), event.getScheduled().orElseThrow());
+    }
+
+    /**
+     * Checks one replacement choice against every rule and shows what confirming it would change (FR-10 / CR-02).
+     * Used for the preview AND again at confirmation, so a choice that went out of date is rejected. Nothing is changed.
+     * @param event the scheduled event to replan
+     * @param room the proposed room
+     * @param slot the proposed date/time
+     * @return the preview
+     * @throws IllegalArgumentException if any argument is null
+     * @throws IllegalStateException if the event is not SCHEDULED, or the choice is the current plan, has the wrong
+     * length, is outside the date window, fails a room rule, or too few invitees could attend
+     */
+    public ReplacementPreview previewReplacement(Event event, Room room, TimeInterval slot) {
+        if (event == null || room == null || slot == null)
+            throw new IllegalArgumentException("Event, room and time are required");
+        if (event.getStatus() != EventStatus.SCHEDULED)
+            throw new IllegalStateException("Only SCHEDULED events can be replanned, but event " + event.getID()
+                    + " is " + event.getStatus());
+        Room oldRoom = event.getRoom().orElseThrow();
+        TimeInterval oldSlot = event.getScheduled().orElseThrow();
+        if (room.equals(oldRoom) && slot.equals(oldSlot))
+            throw new IllegalStateException("That is the event's current room and time, choose a different one");
+
+        EventDraft plan = event.getPlan();
+        if (slot.durationMinutes() != plan.durationMinutes())
+            throw new IllegalStateException("The chosen time lasts " + slot.durationMinutes()
+                    + " minutes but the event needs " + plan.durationMinutes());
+        if (slot.date().isBefore(plan.windowStart()) || slot.date().isAfter(plan.windowEnd()))
+            throw new IllegalStateException("The chosen date " + slot.date() + " is outside the event's window "
+                    + plan.windowStart() + " to " + plan.windowEnd());
+        for (NamedRule rule : roomRules) {
+            RuleResult result = rule.rule().check(room, slot, event);
+            if (!result.passed()) throw new IllegalStateException(room.getName() + " can't be used: " + result.reason());
+        }
+
+        List<Event> allEvents = events.get();
+        List<Integer> eligible = new ArrayList<>();
+        Map<Integer, String> reasons = new LinkedHashMap<>();
+        List<Integer> losing = new ArrayList<>();
+        for (int studentId : plan.invitees()) {
+            StudentAvailability free = availability.apply(studentId);
+            Optional<String> reason = EligibilityRules.ineligibleReason(studentId, slot, free, event.getID(), allEvents);
+            if (reason.isEmpty()) {
+                eligible.add(studentId);
+            } else {
+                reasons.put(studentId, reason.get());
+                if (EligibilityRules.ineligibleReason(studentId, oldSlot, free, event.getID(), allEvents).isEmpty())
+                    losing.add(studentId);
+            }
+        }
+        if (eligible.size() < plan.minAttendance())
+            throw new IllegalStateException("Only " + eligible.size() + " of " + plan.invitees().size()
+                    + " invitees can attend at " + slot + ", but the minimum is " + plan.minAttendance());
+
+        // A changed date/time resets every response that isn't already PENDING
+        Map<Integer, Response> resets = new LinkedHashMap<>();
+        if (!slot.equals(oldSlot))
+            for (Map.Entry<Integer, Response> entry : event.getResponses().entrySet())
+                if (entry.getValue() != Response.PENDING) resets.put(entry.getKey(), entry.getValue());
+
+        return new ReplacementPreview(event.getID(), oldRoom, oldSlot, room, slot, eligible, reasons, losing, resets);
+    }
+
+    /**
+     * Tries every room at every 30-minute start in the event's window and ranks the valid ones (section 3 rules)
+     * @param event the event to plan
+     * @param skipRoom with skipSlot, the one combination to leave out (the current plan when replanning), or null
+     * @param skipSlot the time that goes with skipRoom, or null
+     * @return the top suggestions and the rejection counts
+     */
+    private SuggestionResult search(Event event, Room skipRoom, TimeInterval skipSlot) {
         EventDraft plan = event.getPlan();
         List<Event> allEvents = events.get();
         List<Room> allRooms = rooms.get();
@@ -119,6 +210,8 @@ public class SchedulingService {
                 boolean enoughPeople = eligible.size() >= plan.minAttendance();
 
                 for (Room room : allRooms) {
+                    // The current plan is not a replacement, so it isn't counted at all
+                    if (room.equals(skipRoom) && slot.equals(skipSlot)) continue;
                     checked++;
                     String failedRule = firstFailedRule(room, slot, event);
                     if (failedRule != null) {
