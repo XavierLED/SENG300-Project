@@ -1,7 +1,9 @@
 package com.team9.event;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -23,6 +25,8 @@ public class Event {
     // Only set once the event is scheduled (P2)
     private Room room;
     private TimeInterval scheduled;
+    // Read-only record of every confirmed replacement plan, oldest first (FR-10)
+    private List<ReplanRecord> history = new ArrayList<>();
 
     /**
      * Private constructor only called by EventManager
@@ -76,6 +80,11 @@ public class Event {
         return Optional.ofNullable(scheduled);
     }
 
+    /** @return the rescheduling history, oldest first. Read only, empty if the event was never replanned */
+    public List<ReplanRecord> getHistory() {
+        return List.copyOf(history);
+    }
+
     /**
      * Replaces the plan and resets every response to PENDING for the new invitee list.
      * Only meant to be called by EventManager on a DRAFT event.
@@ -123,6 +132,31 @@ public class Event {
      
     void cancel() {
         this.status = EventStatus.CANCELLED;
+    }
+
+    /**
+     * Moves a SCHEDULED event to a new room and time (FR-10). The old plan and responses are added to the history first.
+     * A changed date or time resets every response to PENDING; a room-only change keeps them.
+     * Only meant to be called by EventManager.reschedule, after every rule has been rechecked.
+     * @param newRoom the room to move to
+     * @param newSlot the date/time to move to
+     */
+    void reschedule(Room newRoom, TimeInterval newSlot) {
+        ReplanRecord record = new ReplanRecord(room, scheduled, responses, newRoom, newSlot);
+        history.add(record);
+        if (record.timeChanged())
+            this.responses = pendingFor(plan);
+        this.room = newRoom;
+        this.scheduled = newSlot;
+    }
+
+    /**
+     * Replaces the whole history, used by undo and when loading saved data.
+     * Only meant to be called by EventManager.
+     * @param saved the history to put back, oldest first
+     */
+    void restoreHistory(List<ReplanRecord> saved) {
+        this.history = new ArrayList<>(saved);
     }
 
     /** Implements hashcode via ID */
