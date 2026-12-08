@@ -26,6 +26,7 @@ import com.team9.history.OperationType;
 import com.team9.room.Room;
 import com.team9.room.RoomCatalogue;
 import com.team9.room.RoomFeature;
+import com.team9.scheduling.ReplacementPreview;
 import com.team9.scheduling.SchedulingService;
 import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.AppData;
@@ -48,6 +49,7 @@ import com.team9.undo.ConfirmEventCommand;
 import com.team9.undo.CreateDraftCommand;
 import com.team9.undo.EditDraftCommand;
 import com.team9.undo.RecordResponseCommand;
+import com.team9.undo.RescheduleEventCommand;
 
 /**
  * The application-operations layer: owns the managers and the DataStore and connects them.
@@ -250,7 +252,83 @@ public class CampusPlanApp {
     public SuggestionResult suggest(int eventId) {
         Event event = events.getEvent(eventId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
-        return new SchedulingService(events::getAll, rooms::getAll, availability::get, closures::blocking).suggest(event);
+        return scheduling().suggest(event);
+    }
+
+    /**
+     * Builds a scheduling service on the current data. Built fresh each time, since loading replaces the managers.
+     * @return the scheduling service
+     */
+    private SchedulingService scheduling() {
+        return new SchedulingService(events::getAll, rooms::getAll, availability::get, closures::blocking);
+    }
+
+    /**
+     * Finds an event or throws
+     * @param eventId the event ID
+     * @return the event
+     * @throws IllegalArgumentException if there is no event with that ID
+     */
+    private Event requireEvent(int eventId) {
+        return events.getEvent(eventId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
+    }
+
+    /**
+     * Finds a room or throws
+     * @param roomId the room ID
+     * @return the room
+     * @throws IllegalArgumentException if there is no room with that ID
+     */
+    private Room requireRoom(int roomId) {
+        return rooms.getRoom(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room ID: " + roomId));
+    }
+
+    /**
+     * Suggests replacement room/time combinations for a scheduled event. Changes nothing.
+     * If the result is empty, result.report().describe() explains why.
+     * @param eventId the scheduled event
+     * @return up to five ranked replacements
+     * @throws IllegalArgumentException if the event is unknown
+     * @throws IllegalStateException if the event is not SCHEDULED
+     */
+    public SuggestionResult replacementOptions(int eventId) {
+        return scheduling().suggestReplacements(requireEvent(eventId));
+    }
+
+    /**
+     * Shows what confirming a replacement would change, without changing anything. The preview includes the
+     * old and new room/time, who can attend, who loses eligibility, and which responses would reset.
+     * @param eventId the scheduled event
+     * @param roomId the proposed room's ID
+     * @param slot the proposed date/time
+     * @return the preview
+     * @throws IllegalArgumentException if the event or room is unknown, or slot is null
+     * @throws IllegalStateException if the event is not SCHEDULED or the choice breaks a rule
+     */
+    public ReplacementPreview previewReplacement(int eventId, int roomId, TimeInterval slot) {
+        Event event = requireEvent(eventId);
+        Room room = requireRoom(roomId);
+        if (slot == null) throw new IllegalArgumentException("A time is required");
+        return scheduling().previewReplacement(event, room, slot);
+    }
+
+    /**
+     * Confirms a replacement plan. Rechecks every rule against the current data, then moves the event
+     * in one step. A changed date or time resets every response to PENDING; a room-only change keeps them. The old
+     * plan and responses are kept in the event's history. Can be undone and redone as one operation.
+     * @param eventId the scheduled event
+     * @param roomId the new room's ID
+     * @param slot the new date/time
+     * @throws IllegalArgumentException if the event or room is unknown, or slot is null
+     * @throws IllegalStateException if the event is not SCHEDULED or the choice is out of date or breaks a rule.
+     * Nothing changes when anything is thrown.
+     */
+    public void confirmReplacement(int eventId, int roomId, TimeInterval slot) {
+        requireEvent(eventId);
+        Room room = requireRoom(roomId);
+        if (slot == null) throw new IllegalArgumentException("A time is required");
+        perform(OperationType.EDIT, new RescheduleEventCommand(this::events, this::scheduling, eventId, room, slot));
     }
 
     /**
