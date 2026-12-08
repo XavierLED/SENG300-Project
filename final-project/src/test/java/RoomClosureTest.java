@@ -281,6 +281,92 @@ public class RoomClosureTest {
         assertFalse(app.nextUndo().orElseThrow().contains("closure"));
     }
 
+    @Test
+    void newClosureAfterUndoClearsRedo() {
+        app.addClosure(lab.getID(), time(10, 11));
+        app.undo();
+        assertTrue(app.nextRedo().isPresent());
+
+        app.addClosure(hall.getID(), time(10, 11));
+
+        assertTrue(app.nextRedo().isEmpty());
+        assertEquals(List.of(new RoomClosure(hall.getID(), time(10, 11))), app.closures().getAll());
+    }
+
+    @Test
+    void undoingTheCancelOfAFlaggedEventBringsBackTheFlag() {
+        // A restored plan may still need replanning because of an existing closure
+        Event event = scheduledInLab();
+        app.addClosure(lab.getID(), time(10, 11));
+        app.cancelEvent(event.getID());
+        assertFalse(app.needsReplan(event.getID()));
+
+        app.undo();
+
+        assertEquals(EventStatus.SCHEDULED, current(event.getID()).getStatus());
+        assertTrue(app.needsReplan(event.getID()));
+        assertEquals(Response.ACCEPTED, current(event.getID()).getResponses().get(a));
+    }
+
+    @Test
+    void confirmingAnUnknownEventIsReportedAsUnknownEvenIfTheRoomIsClosed() {
+        app.addClosure(lab.getID(), time(10, 11));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> app.confirmEvent(999, lab.getID(), time(10, 11)));
+        assertTrue(e.getMessage().contains("Unknown event"));
+    }
+
+    // -------------------------------flagged events keep their commitments----------------------------------
+
+    @Test
+    void studentWhoAcceptedAFlaggedEventIsStillBusyThen() {
+        Event flagged = scheduledInLab();
+        app.addClosure(lab.getID(), time(10, 11));
+
+        Event other = draft();
+        app.confirmEvent(other.getID(), hall.getID(), time(10, 11));
+
+        // Ava accepted the flagged event, so she can't accept another one at the same time
+        assertThrows(IllegalArgumentException.class, () -> app.recordResponse(other.getID(), a, Response.ACCEPTED));
+        assertTrue(app.needsReplan(flagged.getID()));
+    }
+
+    // -------------------------------speed (NFR-03)----------------------------------
+
+    @Test
+    void suggestionsWithClosuresStayUnderTwoSeconds() {
+        // 20 invitees, 20 rooms, a 7-day window and 100 existing events, plus closures in every room
+        StudentManager.getManager().reset();
+        CampusPlanApp big = new CampusPlanApp(new InMemoryDataStore());
+        List<Integer> invitees = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            int id = big.students().createStudent("Student " + i, "s" + i + "@x.com").getID();
+            invitees.add(id);
+            for (int d = 0; d < 7; d++)
+                big.addAvailability(id, new TimeInterval(DAY.plusDays(d), LocalTime.of(8, 0), LocalTime.of(22, 0)));
+        }
+        for (int r = 1; r <= 20; r++) {
+            big.rooms().addRoom(r, "Room " + r, 30, Set.of());
+            for (int d = 0; d < 7; d++)
+                big.addClosure(r, new TimeInterval(DAY.plusDays(d), LocalTime.of(8, 0), LocalTime.of(9, 0)));
+        }
+        for (int e = 0; e < 100; e++) {
+            Event booked = big.createDraft(new EventDraft("Booked " + e, invitees.subList(0, 2), DAY, DAY.plusDays(6), 30, Set.of(), 2));
+            int room = 1 + e % 20;
+            int day = (e / 20) % 7;
+            big.confirmEvent(booked.getID(), room, new TimeInterval(DAY.plusDays(day), LocalTime.of(12, 0), LocalTime.of(12, 30)));
+        }
+        Event event = big.createDraft(new EventDraft("Big", invitees, DAY, DAY.plusDays(6), 60, Set.of(), 2));
+
+        for (int run = 0; run < 10; run++) {
+            long start = System.nanoTime();
+            SuggestionResult result = big.suggest(event.getID());
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            assertTrue(millis < 2000, "run " + run + " took " + millis + " ms");
+            assertFalse(result.suggestions().isEmpty());
+        }
+    }
+
     // -------------------------------saving and loading----------------------------------
 
     @Test
@@ -340,5 +426,42 @@ public class RoomClosureTest {
         assertThrows(com.team9.storage.StorageException.class, loaded::load);
         assertEquals(text, Files.readString(file), "the file was not changed");
         assertTrue(loaded.isEmpty());
+    }
+
+    @Test
+    void duplicateOrBadClosuresInTheFileAreRejected(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data.json");
+        StudentManager.getManager().reset();
+        CampusPlanApp saver = new CampusPlanApp(new JsonFileDataStore(file));
+        saver.rooms().addRoom(1, "Lab", 10, Set.of());
+        saver.addClosure(1, time(9, 11));
+        saver.addClosure(1, time(13, 14));
+        saver.save();
+        String saved = Files.readString(file);
+
+        // The same closure twice
+        String duplicate = saved.replace("\"start\" : \"13:00:00\"", "\"start\" : \"09:00:00\"").replace("\"end\" : \"14:00:00\"", "\"end\" : \"11:00:00\"");
+        Files.writeString(file, duplicate);
+        StudentManager.getManager().reset();
+        assertThrows(com.team9.storage.StorageException.class, new CampusPlanApp(new JsonFileDataStore(file))::load);
+        assertEquals(duplicate, Files.readString(file));
+
+        // A time that breaks the interval rules
+        String offStep = saved.replace("\"start\" : \"13:00:00\"", "\"start\" : \"13:15:00\"");
+        Files.writeString(file, offStep);
+        StudentManager.getManager().reset();
+        assertThrows(com.team9.storage.StorageException.class, new CampusPlanApp(new JsonFileDataStore(file))::load);
+        assertEquals(offStep, Files.readString(file));
+    }
+
+    @Test
+    void emptyFileIsReportedAndNotOverwritten(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data.json");
+        Files.writeString(file, "");
+        StudentManager.getManager().reset();
+        CampusPlanApp loaded = new CampusPlanApp(new JsonFileDataStore(file));
+        assertThrows(com.team9.storage.StorageException.class, loaded::load);
+        assertThrows(com.team9.storage.StorageException.class, loaded::save);
+        assertEquals("", Files.readString(file));
     }
 }

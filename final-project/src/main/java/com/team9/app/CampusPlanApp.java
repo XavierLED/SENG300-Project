@@ -296,7 +296,9 @@ public class CampusPlanApp {
      */
     public void confirmEvent(int eventId, int roomId, TimeInterval slot) {
         Room room = rooms.getRoom(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room ID: " + roomId));
-        // A closed room can't take new events (FR-09)
+        // A closed room can't take new events (FR-09). An unknown event is reported first.
+        if (events.getEvent(eventId).isEmpty())
+            throw new IllegalArgumentException("Unknown event ID: " + eventId);
         if (slot != null) {
             Optional<RoomClosure> closed = closures.blocking(roomId, slot);
             if (closed.isPresent())
