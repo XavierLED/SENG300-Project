@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import com.team9.app.AttendanceSummary.Eligibility;
 import com.team9.app.AttendanceSummary.Row;
+import com.team9.closure.ClosureManager;
 import com.team9.event.EligibilityRules;
 import com.team9.event.Event;
 import com.team9.event.EventManager;
@@ -29,18 +30,31 @@ import com.team9.time.TimeInterval;
 public class AttendanceService {
 	private final EventManager events;
 	private final AvailabilityManager availability;
+	private final ClosureManager closures;
 	
 	/**
-	 * Creates the service over managers it coordinates
+	 * Creates the service over managers it coordinates, with no room closures
 	 * @param events, the event manager
 	 * @param availability, the availability manager
 	 * @throws IllegalArgumentException if either is null
 	 */
 	public AttendanceService(EventManager events, AvailabilityManager availability) {
-		if (events == null || availability == null)
-			throw new IllegalArgumentException("Both managers are required");
+		this(events, availability, new ClosureManager(roomId -> false));
+	}
+	
+	/**
+	 * Creates the service over managers it coordinates
+	 * @param events, the event manager
+	 * @param availability, the availability manager
+	 * @param closures, the room closures, an event that needs replanning can't be accepted (FR-09)
+	 * @throws IllegalArgumentException if any is null
+	 */
+	public AttendanceService(EventManager events, AvailabilityManager availability, ClosureManager closures) {
+		if (events == null || availability == null || closures == null)
+			throw new IllegalArgumentException("Events, availability and closures are required");
 		this.events = events;
 		this.availability = availability;
+		this.closures = closures;
 	}
 	
 	/**
@@ -60,6 +74,10 @@ public class AttendanceService {
 		
 		if (response == Response.ACCEPTED && event.getStatus() == EventStatus.SCHEDULED && event.getResponses().get(studentId) != Response.ACCEPTED) {
 			TimeInterval slot = event.getScheduled().orElseThrow(() -> new IllegalStateException("Scheduled event " + eventId + " has no time"));
+			//A closed room blocks new acceptances, responses already recorded are kept (FR-09)
+			if (closures.needsReplan(event))
+				throw new IllegalArgumentException("Cannot accept: event " + eventId + " needs replanning because its room is closed ("
+						+ closures.blocking(event.getRoom().orElseThrow().getID(), slot).orElseThrow().interval() + ")");
 			Optional<String> reason = EligibilityRules.ineligibleReason(studentId, slot, availability.get(studentId), eventId, events.getAll());
 			if (reason.isPresent()) throw new IllegalArgumentException("Cannot accept: " + reason.get());
 		}

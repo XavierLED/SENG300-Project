@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntPredicate;
 
+import com.team9.closure.ClosureManager;
+import com.team9.closure.RoomClosure;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventManager;
@@ -28,6 +30,7 @@ import com.team9.scheduling.SchedulingService;
 import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.AppData;
 import com.team9.storage.AppData.AvailabilityData;
+import com.team9.storage.AppData.ClosureData;
 import com.team9.storage.AppData.EventData;
 import com.team9.storage.AppData.RoomData;
 import com.team9.storage.AppData.StudentData;
@@ -39,6 +42,7 @@ import com.team9.time.StudentAvailability;
 import com.team9.time.TimeInterval;
 import com.team9.undo.AvailabilityCommand;
 import com.team9.undo.CancelEventCommand;
+import com.team9.undo.ClosureCommand;
 import com.team9.undo.Command;
 import com.team9.undo.ConfirmEventCommand;
 import com.team9.undo.CreateDraftCommand;
@@ -57,7 +61,9 @@ public class CampusPlanApp {
 	private RoomCatalogue rooms = new RoomCatalogue();
 	private AvailabilityManager availability = new AvailabilityManager(studentExists);
 	private EventManager events = new EventManager(studentExists);
-	private AttendanceService attendance = new AttendanceService(events, availability);
+	// Looks up the current catalogue each time, since loading replaces it
+	private ClosureManager closures = new ClosureManager(id -> rooms.getRoom(id).isPresent());
+	private AttendanceService attendance = new AttendanceService(events, availability, closures);
 	private boolean saveBlocked = false;
 	// Undo/redo for this session only, never saved (FR-08)
 	private final History history = new History();
@@ -92,6 +98,11 @@ public class CampusPlanApp {
 	}
 	
 	public AttendanceService attendance() { return attendance; }
+	
+    /** @return the room closures (do not keep this reference) */
+	public ClosureManager closures() {
+		return closures;
+	}
 	
     
     /**
@@ -187,6 +198,49 @@ public class CampusPlanApp {
     }
 
     /**
+     * Closes a room for a date and time (FR-09). Events in the room at that time get the NEEDS_REPLAN flag,
+     * but keep their status, room and responses. This can be undone.
+     * @param roomId the room to close
+     * @param interval when it is closed
+     * @throws IllegalArgumentException if the room is unknown, the interval is null, or the exact same closure
+     * already exists (nothing changes)
+     */
+    public void addClosure(int roomId, TimeInterval interval) {
+        perform(OperationType.CREATE, new ClosureCommand(this::closures, ClosureCommand.Kind.ADD, roomId, interval));
+    }
+
+    /**
+     * Removes a room closure (FR-09). If it was the last closure over an event, the event's flag clears.
+     * This can be undone.
+     * @param roomId the room
+     * @param interval the closure's exact time
+     * @throws IllegalArgumentException if there is no such closure (nothing changes)
+     */
+    public void removeClosure(int roomId, TimeInterval interval) {
+        perform(OperationType.DELETE, new ClosureCommand(this::closures, ClosureCommand.Kind.REMOVE, roomId, interval));
+    }
+
+    /**
+     * Checks the NEEDS_REPLAN flag of an event (FR-09). It is worked out from the current closures, never saved.
+     * @param eventId the event
+     * @return true if the event is SCHEDULED and its room is closed at any point of its time
+     * @throws IllegalArgumentException if the event is unknown
+     */
+    public boolean needsReplan(int eventId) {
+        Event event = events.getEvent(eventId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
+        return closures.needsReplan(event);
+    }
+
+    /**
+     * Lists every event with the NEEDS_REPLAN flag (FR-09), by date
+     * @return the flagged events, earliest first
+     */
+    public List<Event> flaggedEvents() {
+        return closures.flagged(events.listByDate(EventStatus.SCHEDULED, null));
+    }
+
+    /**
      * Finds the best rooms and times for a draft event (FR-04). Reads only, so it is not added to the history.
      * @param eventId the draft event
      * @return up to five suggestions, or the counts that explain why there are none
@@ -196,7 +250,7 @@ public class CampusPlanApp {
     public SuggestionResult suggest(int eventId) {
         Event event = events.getEvent(eventId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown event ID: " + eventId));
-        return new SchedulingService(events::getAll, rooms::getAll, availability::get).suggest(event);
+        return new SchedulingService(events::getAll, rooms::getAll, availability::get, closures::blocking).suggest(event);
     }
 
     /**
@@ -242,6 +296,14 @@ public class CampusPlanApp {
      */
     public void confirmEvent(int eventId, int roomId, TimeInterval slot) {
         Room room = rooms.getRoom(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room ID: " + roomId));
+        // A closed room can't take new events (FR-09). An unknown event is reported first.
+        if (events.getEvent(eventId).isEmpty())
+            throw new IllegalArgumentException("Unknown event ID: " + eventId);
+        if (slot != null) {
+            Optional<RoomClosure> closed = closures.blocking(roomId, slot);
+            if (closed.isPresent())
+                throw new IllegalStateException(room.getName() + " is closed " + closed.get().interval());
+        }
         perform(OperationType.EDIT, new ConfirmEventCommand(this::events, eventId, room, slot,
                 (studentId, s) -> availability.get(studentId).covers(s)));
     }
@@ -261,7 +323,7 @@ public class CampusPlanApp {
      * @return true if there are no students, rooms, availability or events
      */
 	public boolean isEmpty() {
-		return students.getAll().isEmpty() && rooms.getAll().isEmpty() && availability.getAll().isEmpty() && events.getAll().isEmpty();
+		return students.getAll().isEmpty() && rooms.getAll().isEmpty() && availability.getAll().isEmpty() && events.getAll().isEmpty() && closures.isEmpty();
 	}
 
     /**
@@ -356,7 +418,10 @@ public class CampusPlanApp {
                 .map(e -> new EventData(e.getID(), e.getPlan(), e.getStatus(), new LinkedHashMap<>(e.getResponses()),
                         e.getRoom().map(Room::getID).orElse(null), e.getScheduled().orElse(null))).toList();
         
-        return new AppData(AppData.CURRENT_VERSION, studentData, roomData, availabilityData, eventData);
+        List<ClosureData> closureData = closures.getAll().stream()
+                .map(c -> new ClosureData(c.roomId(), c.interval())).toList();
+        
+        return new AppData(AppData.CURRENT_VERSION, studentData, roomData, availabilityData, eventData, closureData);
 	}
 	
     /**
@@ -373,6 +438,7 @@ public class CampusPlanApp {
         RoomCatalogue newRooms = new RoomCatalogue();
         AvailabilityManager newAvailability = new AvailabilityManager(studentExists);
         EventManager newEvents = new EventManager(studentExists);
+        ClosureManager newClosures = new ClosureManager(id -> newRooms.getRoom(id).isPresent());
         try {
             // Students first, because availability and events check their student IDs against them
             List<Map<String, String>> records = new ArrayList<>();
@@ -403,6 +469,10 @@ public class CampusPlanApp {
                 }
                 newEvents.restoreEvent(e.id(), e.plan(), e.status(), e.responses(), room, e.scheduled());
             }
+ 
+            // Closures last, they only check their room IDs (FR-09)
+            for (ClosureData c : data.closures())
+                newClosures.restore(new RoomClosure(c.roomId(), c.interval()));
         } catch (RuntimeException ex) {
             // Students are the only part that already touched shared state, put them back to empty
             students.reset();
@@ -412,7 +482,8 @@ public class CampusPlanApp {
         rooms = newRooms;
         availability = newAvailability;
         events = newEvents;
-        attendance = new AttendanceService(events, availability); //load and loadSeed replace managers, so this is needed
+        closures = newClosures;
+        attendance = new AttendanceService(events, availability, closures); //load and loadSeed replace managers, so this is needed
         history.clear(); // old undo steps would refer to data that no longer exists
 	}
 }

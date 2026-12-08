@@ -23,8 +23,10 @@ import com.team9.time.TimeInterval;
  * @param rooms every room
  * @param availability the merged availability of each student that has any
  * @param events every event, including scheduled and cancelled ones
+ * @param closures every room closure (FR-09), empty if there are none
  */
-public record AppData(int formatVersion, List<StudentData> students, List<RoomData> rooms, List<AvailabilityData> availability, List<EventData> events) {
+public record AppData(int formatVersion, List<StudentData> students, List<RoomData> rooms, List<AvailabilityData> availability, List<EventData> events,
+		List<ClosureData> closures) {
 	public static final int CURRENT_VERSION = 1;
 	
     /**
@@ -39,6 +41,14 @@ public record AppData(int formatVersion, List<StudentData> students, List<RoomDa
 		rooms = noNulls(rooms, "rooms");
 		availability = noNulls(availability, "availability");
 		events = noNulls(events, "events");
+		closures = closures == null ? List.of() : noNulls(closures, "closures");
+	}
+	
+    /**
+     * Creates a snapshot with no room closures
+     */
+	public AppData(int formatVersion, List<StudentData> students, List<RoomData> rooms, List<AvailabilityData> availability, List<EventData> events) {
+		this(formatVersion, students, rooms, availability, events, List.of());
 	}
 	
     /**
@@ -117,6 +127,18 @@ public record AppData(int formatVersion, List<StudentData> students, List<RoomDa
 				throw new IllegalArgumentException("An event record is missing its plan/status/response");
 			//Copy in order so the saved file lists responses in invitee order
 			responses = Collections.unmodifiableMap(new LinkedHashMap<>(responses));
+		}
+	}
+	
+    /**
+     * A saved room closure (FR-09)
+     * @param roomId the closed room's ID
+     * @param interval when it is closed (validated by TimeInterval when read)
+     */
+	public record ClosureData(int roomId, TimeInterval interval) {
+		public ClosureData {
+			if (interval == null)
+				throw new IllegalArgumentException("A closure record is missing its time");
 		}
 	}
 }

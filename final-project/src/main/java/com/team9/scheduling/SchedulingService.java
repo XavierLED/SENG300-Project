@@ -8,9 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
+import com.team9.closure.RoomClosure;
 import com.team9.event.EligibilityRules;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
@@ -49,8 +51,23 @@ public class SchedulingService {
      */
     public SchedulingService(Supplier<List<Event>> events, Supplier<List<Room>> rooms,
             IntFunction<StudentAvailability> availability) {
-        if (events == null || rooms == null || availability == null)
-            throw new IllegalArgumentException("Events, rooms and availability are required");
+        this(events, rooms, availability, (roomId, interval) -> Optional.empty());
+    }
+
+    /**
+     * Creates a service with the standard room rules plus room closures (FR-09):
+     * capacity, features, room closed, room free.
+     * @param events gives every event (looked up on each search)
+     * @param rooms gives every room
+     * @param availability gives a student's availability by ID
+     * @param closures gives the closure blocking a room at a time, or empty if the room is open
+     * @throws IllegalArgumentException if an argument is null
+     */
+    public SchedulingService(Supplier<List<Event>> events, Supplier<List<Room>> rooms,
+            IntFunction<StudentAvailability> availability,
+            BiFunction<Integer, TimeInterval, Optional<RoomClosure>> closures) {
+        if (events == null || rooms == null || availability == null || closures == null)
+            throw new IllegalArgumentException("Events, rooms, availability and closures are required");
         this.events = events;
         this.rooms = rooms;
         this.availability = availability;
@@ -58,6 +75,7 @@ public class SchedulingService {
         this.roomRules = List.of(
                 new NamedRule("Room too small", new CapacityRule()),
                 new NamedRule("Missing a required feature", new FeatureRule()),
+                new NamedRule("Room closed", new RoomOpenRule(closures)),
                 new NamedRule("Room already booked", new RoomFreeRule(events)));
     }
 
