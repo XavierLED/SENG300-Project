@@ -11,9 +11,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.Optional;
  
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 /**
@@ -59,7 +61,11 @@ public class JsonFileDataStore implements DataStore{
  
         AppData data;
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            data = mapper.readValue(reader, AppData.class);
+            JsonNode tree = mapper.readTree(reader);
+            // A P2 file has no closures section, a missing one means there are no closures (FR-09)
+            if (tree instanceof ObjectNode object && !object.has("closures"))
+                object.putArray("closures");
+            data = tree == null || tree.isMissingNode() ? null : mapper.treeToValue(tree, AppData.class);
         } catch (IOException | RuntimeException e) {
             // Invalid JSON, wrong types, missing fields, invalid intervals/events and bad UTF-8 all end up here
             throw new StorageException("The data file " + file + " is corrupt or unreadable (" + reason(e)

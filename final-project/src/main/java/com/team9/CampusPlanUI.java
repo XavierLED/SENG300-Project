@@ -20,6 +20,7 @@ import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventStatus;
 import com.team9.event.Response;
+import com.team9.closure.RoomClosure;
 import com.team9.room.Room;
 import com.team9.room.RoomFeature;
 import com.team9.scheduling.Suggestion;
@@ -186,7 +187,11 @@ public class CampusPlanUI {
     		int userChoice = ConsoleUtil.readChoice("Please select a choice: ", "Invalid choice, try again", new String[] {
     				"View all rooms",
     				"Filter rooms by capacity and features",
-    				"Search rooms by name or capacity"
+    				"Search rooms by name or capacity",
+    				"View room closures",
+    				"Close a room for a date and time",
+    				"Remove a room closure",
+    				"Show events that need replanning"
     			});
     		if (userChoice == -1) {
     			break;
@@ -204,10 +209,105 @@ public class CampusPlanUI {
     			case 2:
     				new RoomSearchMenu(app.rooms().getAll()).search("Search rooms: ", "Invalid room choice");
     				break;
+    			case 3:
+    				showClosures();
+    				break;
+    			case 4:
+    				addClosure();
+    				break;
+    			case 5:
+    				removeClosure();
+    				break;
+    			case 6:
+    				showFlaggedEvents();
+    				break;
     			default:
     				break;
     		}
     	}
+    }
+
+    /**
+     * Shows every room's closures, with overlapping ones joined into one closed block (FR-09)
+     */
+    private void showClosures() {
+    	if (app.closures().isEmpty()) {
+    		ConsoleUtil.waitForInput("No rooms are closed.");
+    		return;
+    	}
+    	StringBuilder text = new StringBuilder("Room closures:");
+    	for (Room room : app.rooms().getAll()) {
+    		List<RoomClosure> closures = app.closures().forRoom(room.getID());
+    		if (closures.isEmpty())
+    			continue;
+    		text.append("\n").append(room.getName()).append(":");
+    		closures.forEach(c -> text.append("\n  closed ").append(c.interval()));
+    		text.append("\n  closed overall: ").append(app.closures().closedBlocks(room.getID()).stream()
+    				.map(TimeInterval::toString).collect(Collectors.joining(", ")));
+    	}
+    	ConsoleUtil.waitForInput(text.toString());
+    }
+
+    /**
+     * Closes a room for a date and time, then lists the events that now need replanning (FR-09)
+     */
+    private void addClosure() {
+    	Room room = new RoomSearchMenu(app.rooms().getAll()).search("Search for the room to close: ", "Invalid room choice");
+    	if (room == null)
+    		return;
+    	try {
+    		app.addClosure(room.getID(), readInterval());
+    		List<Event> flagged = app.flaggedEvents();
+    		ConsoleUtil.waitForInput("Closure added." + (flagged.isEmpty() ? " No events need replanning." : "\n" + describeFlagged(flagged)));
+    	} catch (IllegalArgumentException e) {
+    		// Duplicate closure or an invalid time
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+
+    /**
+     * Removes one of the closures, picked from a list (FR-09)
+     */
+    private void removeClosure() {
+    	List<RoomClosure> all = app.closures().getAll();
+    	if (all.isEmpty()) {
+    		ConsoleUtil.waitForInput("No rooms are closed.");
+    		return;
+    	}
+    	String[] choices = all.stream()
+    			.map(c -> app.rooms().getRoom(c.roomId()).map(Room::getName).orElse("room " + c.roomId()) + " closed " + c.interval())
+    			.toArray(String[]::new);
+    	int choice = ConsoleUtil.readChoice("Which closure do you want to remove?", "Invalid choice, try again", choices);
+    	if (choice == -1)
+    		return;
+    	RoomClosure picked = all.get(choice);
+    	try {
+    		app.removeClosure(picked.roomId(), picked.interval());
+    		List<Event> flagged = app.flaggedEvents();
+    		ConsoleUtil.waitForInput("Closure removed." + (flagged.isEmpty() ? " No events need replanning." : "\n" + describeFlagged(flagged)));
+    	} catch (IllegalArgumentException e) {
+    		ConsoleUtil.waitForInput(e.getMessage());
+    	}
+    }
+
+    /**
+     * Shows every SCHEDULED event whose room is closed during it (FR-09)
+     */
+    private void showFlaggedEvents() {
+    	List<Event> flagged = app.flaggedEvents();
+    	ConsoleUtil.waitForInput(flagged.isEmpty() ? "No events need replanning." : describeFlagged(flagged));
+    }
+
+    /**
+     * @param flagged the events with the NEEDS_REPLAN flag
+     * @return one line per event
+     */
+    private String describeFlagged(List<Event> flagged) {
+    	StringBuilder text = new StringBuilder("Events that need replanning (NEEDS_REPLAN):");
+    	for (Event event : flagged)
+    		text.append("\n ").append(event.getScheduled().orElseThrow()).append(" | ").append(event)
+    			.append(" | room ").append(event.getRoom().map(Room::getName).orElse("?"));
+    	return text.toString();
     }
     
     /**
@@ -326,6 +426,8 @@ public class CampusPlanUI {
     				.map(slot -> slot.date() + " " + slot.start() + "-" + slot.end())
     				.orElse("window " + event.getPlan().windowStart() + " to " + event.getPlan().windowEnd());
     		text.append("\n ").append(when).append(" | ").append(event);
+    		if (app.needsReplan(event.getID()))
+    			text.append(" | NEEDS_REPLAN");
     	}
     	ConsoleUtil.waitForInput(text.toString());
     }
@@ -567,6 +669,8 @@ public class CampusPlanUI {
     	
     	event.getRoom().ifPresent(room -> text.append("Room: ").append(room.getName()).append('\n'));
     	event.getScheduled().ifPresent(slot -> text.append("Scheduled: ").append(slot).append('\n'));
+    	if (app.needsReplan(event.getID()))
+    		text.append("NEEDS_REPLAN: the room is closed during this event. Reschedule or cancel it.\n");
     	
     	// Responses and eligibility are reported separately (FR-06)
     	text.append("Invitees:\n");
