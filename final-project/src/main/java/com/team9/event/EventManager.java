@@ -73,6 +73,22 @@ public class EventManager implements CommitmentChecker {
      * @throws IllegalArgumentException if ID is invalid/duplicated, anything needed is null/doesn't exist, etc.
      */
     public Event restoreEvent(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Room room, TimeInterval scheduled) throws IllegalArgumentException {
+    	return restoreEvent(id, plan, status, responses, room, scheduled, List.of());
+    }
+
+    /**
+     * Rebuilds an event exactly as it was saved, including its rescheduling history (FR-10).
+     * Same rules as the version without history. Older saved files have no history, so pass an empty list.
+     *
+     * @param history, the saved rescheduling history, oldest first. Must not be null or contain null
+     * @return the restored event
+     * @throws IllegalArgumentException if anything is invalid, including a null history or history entry
+     */
+    public Event restoreEvent(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Room room, TimeInterval scheduled,
+    		List<ReplanRecord> history) throws IllegalArgumentException {
+    	if (history == null) throw new IllegalArgumentException("History is required (use an empty list if there is none)");
+    	for (ReplanRecord record : history)
+    		if (record == null) throw new IllegalArgumentException("History may not contain null");
     	if (id < 1) throw new IllegalArgumentException("Event ID must be positive " + id);
     	if (events.containsKey(id)) throw new IllegalArgumentException("Duplicate event ID: " + id);
     	if (plan == null || status == null || responses == null) {
@@ -111,6 +127,7 @@ public class EventManager implements CommitmentChecker {
     	}
     	Event event = new Event(id, plan);
     	event.restore(status, ordered, room, scheduled);
+    	event.restoreHistory(history);
     	events.put(id, event);
     	
     	//Keep generated IDs unique after loading
@@ -305,6 +322,62 @@ public class EventManager implements CommitmentChecker {
         return event;
     }
 
+    
+
+    /**
+     * Moves a SCHEDULED event to a new room and time. The old plan and responses go into the
+     * events read only history. A changed date or time resets every response to PENDING, a room only change keeps them.
+     * Who can attend and room closures are checked by SchedulingService.previewReplacement, which must be called
+     * first. This method rechecks everything it can on its own, and changes nothing if
+     * any check fails.
+     *
+     * @param eventId the scheduled event to move
+     * @param room the new room
+     * @param slot the new date and start/end time
+     * @return the rescheduled event
+     * @throws IllegalArgumentException if the event is unknown or the room or slot is null
+     * @throws IllegalStateException if the event is not SCHEDULED, the choice is the current room and time,
+     * the time has the wrong length or is outside the date window, the room is too small or missing a feature,
+     * or another scheduled event already has the room at that time
+     */
+    public Event reschedule(int eventId, Room room, TimeInterval slot) {
+        Event event = require(eventId);
+        if (room == null || slot == null)
+            throw new IllegalArgumentException("Room and time are required");
+        if (event.getStatus() != EventStatus.SCHEDULED)
+            throw new IllegalStateException("Only SCHEDULED events can be replanned, but event " + eventId + " is " + event.getStatus());
+        if (room.equals(event.getRoom().orElse(null)) && slot.equals(event.getScheduled().orElse(null)))
+            throw new IllegalStateException("That is the event's current room and time, choose a different one");
+
+        EventDraft plan = event.getPlan();
+        if (slot.durationMinutes() != plan.durationMinutes())
+            throw new IllegalStateException("The chosen time lasts " + slot.durationMinutes()
+                    + " minutes but the event needs " + plan.durationMinutes());
+        if (slot.date().isBefore(plan.windowStart()) || slot.date().isAfter(plan.windowEnd()))
+            throw new IllegalStateException("The chosen date " + slot.date() + " is outside the event's window "
+                    + plan.windowStart() + " to " + plan.windowEnd());
+        if (room.getCapacity() < plan.invitees().size())
+            throw new IllegalStateException(room.getName() + " holds " + room.getCapacity()
+                    + " but the event invites " + plan.invitees().size());
+        if (!room.getFeatures().containsAll(plan.requiredFeatures()))
+            throw new IllegalStateException(room.getName() + " is missing a required feature (needs "
+                    + plan.requiredFeatures() + ", has " + room.getFeatures() + ")");
+
+        // The event's own booking is ignored, every other scheduled event still counts
+        for (Event other : events.values()) {
+            if (other.getID() == eventId || other.getStatus() != EventStatus.SCHEDULED) continue;
+            boolean sameRoom = other.getRoom().map(room::equals).orElse(false);
+            boolean overlaps = other.getScheduled().map(slot::overlaps).orElse(false);
+            if (sameRoom && overlaps)
+                throw new IllegalStateException(room.getName() + " is already booked at that time by event "
+                        + other.getID() + " (" + other.getPlan().title() + ", " + other.getScheduled().get() + ")");
+        }
+
+        // Every check passed, only now does anything change
+        event.reschedule(room, slot);
+        return event;
+    }
+
     // ------------------------------------------------------------------ FR-08: undo support
 
     /**
@@ -342,6 +415,7 @@ public class EventManager implements CommitmentChecker {
         Event event = require(snapshot.eventId());
         event.replacePlan(snapshot.plan());
         event.restore(snapshot.status(), snapshot.responses(), snapshot.room(), snapshot.scheduled());
+        event.restoreHistory(snapshot.history());
     }
 
     /**
