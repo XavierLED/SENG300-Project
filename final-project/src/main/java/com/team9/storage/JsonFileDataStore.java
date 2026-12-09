@@ -100,7 +100,7 @@ public class JsonFileDataStore implements DataStore{
     }
 
     private static void upgrade(ObjectNode object, int version) {
-        if (version < 2) {
+        if (version < AppData.CURRENT_VERSION) {
             if (!object.has("closures")) object.putArray("closures");
             JsonNode events = object.get("events");
             if (events != null && events.isArray()) {
