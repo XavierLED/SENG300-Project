@@ -333,9 +333,7 @@ public class ReplanStorageTest {
         Path blocker = dir.resolve("data.json.v1.bak");
         Files.createDirectory(blocker);
         Files.writeString(blocker.resolve("keep.txt"), "x");
-        CampusPlanApp loaded = restart(file);
-
-        assertThrows(StorageException.class, loaded::save);
+        assertThrows(StorageException.class, ()->restart(file));
         assertTrue(java.util.Arrays.equals(original, Files.readAllBytes(file)), "the original was not replaced");
         try (Stream<Path> leftovers = Files.list(dir)) {
             assertEquals(0, leftovers.filter(p -> p.getFileName().toString().endsWith(".tmp")).count(), "no temp file is left behind");
