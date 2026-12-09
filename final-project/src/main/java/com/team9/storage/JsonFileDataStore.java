@@ -63,7 +63,6 @@ public class JsonFileDataStore implements DataStore{
         loadedVersion = 0;
         // A missing file just means this is a first run
         if (!Files.exists(file)) return Optional.empty();
- 
         AppData data;
         int version = 0;
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -71,6 +70,7 @@ public class JsonFileDataStore implements DataStore{
             if (tree instanceof ObjectNode object) {
                 version = versionOf(object);
                 checkSupported(version);
+                backUpOlderFile();
                 upgrade(object, version);
             }
             data = tree == null || tree.isMissingNode() ? null : mapper.treeToValue(tree, AppData.class);
@@ -123,7 +123,6 @@ public class JsonFileDataStore implements DataStore{
             // The temp file must be in the same folder, otherwise the final move is not a simple rename
             Path folder = file.toAbsolutePath().getParent();
             Files.createDirectories(folder);
-            backUpOlderFile();
             temp = Files.createTempFile(folder, "campusplan-", ".tmp");
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 mapper.writeValue(writer, data);
