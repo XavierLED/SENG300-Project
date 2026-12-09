@@ -19,6 +19,7 @@ import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventManager;
 import com.team9.event.EventStatus;
+import com.team9.event.ReplanRecord;
 import com.team9.event.Response;
 import com.team9.export.RosterCsv;
 import com.team9.history.History;
@@ -33,6 +34,7 @@ import com.team9.storage.AppData;
 import com.team9.storage.AppData.AvailabilityData;
 import com.team9.storage.AppData.ClosureData;
 import com.team9.storage.AppData.EventData;
+import com.team9.storage.AppData.ReplanData;
 import com.team9.storage.AppData.RoomData;
 import com.team9.storage.AppData.StudentData;
 import com.team9.storage.DataStore;
@@ -494,14 +496,41 @@ public class CampusPlanApp {
         
         List<EventData> eventData = events.getAll().stream()
                 .map(e -> new EventData(e.getID(), e.getPlan(), e.getStatus(), new LinkedHashMap<>(e.getResponses()),
-                        e.getRoom().map(Room::getID).orElse(null), e.getScheduled().orElse(null))).toList();
+                        e.getRoom().map(Room::getID).orElse(null), e.getScheduled().orElse(null),
+                        e.getHistory().stream().map(r -> new ReplanData(r.oldRoom().getID(), r.oldSlot(),
+                                r.oldResponses(), r.newRoom().getID(), r.newSlot())).toList())).toList();
         
         List<ClosureData> closureData = closures.getAll().stream()
                 .map(c -> new ClosureData(c.roomId(), c.interval())).toList();
         
         return new AppData(AppData.CURRENT_VERSION, studentData, roomData, availabilityData, eventData, closureData);
 	}
-	
+
+    private static List<ReplanRecord> restoreHistory(EventData saved, RoomCatalogue savedRooms) {
+        List<ReplanRecord> records = new ArrayList<>();
+        for (ReplanData h : saved.history()) {
+            Room oldRoom = savedRooms.getRoom(h.oldRoomId()).orElseThrow(() -> new IllegalArgumentException(
+                    "Event " + saved.id() + " history uses unknown room " + h.oldRoomId()));
+            Room newRoom = savedRooms.getRoom(h.newRoomId()).orElseThrow(() -> new IllegalArgumentException(
+                    "Event " + saved.id() + " history uses unknown room " + h.newRoomId()));
+            if (!h.oldResponses().keySet().equals(new HashSet<>(saved.plan().invitees())))
+                throw new IllegalArgumentException("Event " + saved.id() + " history has responses that do not match its invitees");
+            if (!records.isEmpty()) {
+                ReplanRecord previous = records.get(records.size() - 1);
+                if (!previous.newRoom().equals(oldRoom) || !previous.newSlot().equals(h.oldSlot()))
+                    throw new IllegalArgumentException("Event " + saved.id() + " history entries do not follow on from each other");
+            }
+            records.add(new ReplanRecord(oldRoom, h.oldSlot(), h.oldResponses(), newRoom, h.newSlot()));
+        }
+        if (!records.isEmpty()) {
+            ReplanRecord last = records.get(records.size() - 1);
+            Room current = saved.roomId() == null ? null : savedRooms.getRoom(saved.roomId()).orElse(null);
+            if (current == null || !last.newRoom().equals(current) || !last.newSlot().equals(saved.scheduled()))
+                throw new IllegalArgumentException("Event " + saved.id() + " history does not end at the event's current room and time");
+        }
+        return records;
+    }
+
     /**
      * Builds the managers from a snapshot. Everything goes through the same validation as normal use,
      * so an inconsistent file is rejected instead of loaded. All or nothing: new managers are filled first
@@ -545,7 +574,7 @@ public class CampusPlanApp {
                         throw new IllegalArgumentException("Event " + e.id() + " uses unknown room " + e.roomId());
                     room = found.get();
                 }
-                newEvents.restoreEvent(e.id(), e.plan(), e.status(), e.responses(), room, e.scheduled());
+                newEvents.restoreEvent(e.id(), e.plan(), e.status(), e.responses(), room, e.scheduled(), restoreHistory(e, newRooms));
             }
  
             // Closures last, they only check their room IDs (FR-09)

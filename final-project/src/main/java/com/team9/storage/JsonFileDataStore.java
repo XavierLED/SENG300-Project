@@ -29,7 +29,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 public class JsonFileDataStore implements DataStore{
 	private final Path file;
 	private final ObjectMapper mapper;
-	
+    private int loadedVersion = 0;
 	/**
 	 * Creates a store for the given file, nothing is read/writen until load() or save()
 	 * @param file where the JSON data lives
@@ -53,18 +53,26 @@ public class JsonFileDataStore implements DataStore{
 	public Path getFile() {
 		return file;
 	}
+
+    public int migratedFromVersion() {
+        return loadedVersion != 0 && loadedVersion < AppData.CURRENT_VERSION ? loadedVersion : 0;
+    }
 	
 	@Override
 	public Optional<AppData> load() throws StorageException {
+        loadedVersion = 0;
         // A missing file just means this is a first run
         if (!Files.exists(file)) return Optional.empty();
  
         AppData data;
+        int version = 0;
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonNode tree = mapper.readTree(reader);
-            // A P2 file has no closures section, a missing one means there are no closures (FR-09)
-            if (tree instanceof ObjectNode object && !object.has("closures"))
-                object.putArray("closures");
+            if (tree instanceof ObjectNode object) {
+                version = versionOf(object);
+                checkSupported(version);
+                upgrade(object, version);
+            }
             data = tree == null || tree.isMissingNode() ? null : mapper.treeToValue(tree, AppData.class);
         } catch (IOException | RuntimeException e) {
             // Invalid JSON, wrong types, missing fields, invalid intervals/events and bad UTF-8 all end up here
@@ -73,14 +81,37 @@ public class JsonFileDataStore implements DataStore{
         }
         if (data == null)
             throw new StorageException("The data file " + file + " is empty. The file has NOT been changed.");
-        // P3 will migrate older versions here (and back up the original first)
-        if (data.formatVersion() != AppData.CURRENT_VERSION)
-            throw new StorageException("The data file " + file + " has unsupported format version "
-                    + data.formatVersion() + " (this program reads version " + AppData.CURRENT_VERSION
-                    + "). The file has NOT been changed.");
+        loadedVersion = version;
         return Optional.of(data);
-	}
-	
+    }
+
+    private static int versionOf(ObjectNode object) {
+        JsonNode node = object.get("formatVersion");
+        if (node == null || node.isNull()) return AppData.P2_VERSION;
+        if (!node.isIntegralNumber() || !node.canConvertToInt())
+            throw new IllegalArgumentException("formatVersion must be a whole number");
+        return node.intValue();
+    }
+
+    private void checkSupported(int version) {
+        if (version < AppData.P2_VERSION || version > AppData.CURRENT_VERSION)
+            throw new IllegalArgumentException("unsupported format version " + version + " (this program reads versions "
+                    + AppData.P2_VERSION + " to " + AppData.CURRENT_VERSION + ")");
+    }
+
+    private static void upgrade(ObjectNode object, int version) {
+        if (version < 2) {
+            if (!object.has("closures")) object.putArray("closures");
+            JsonNode events = object.get("events");
+            if (events != null && events.isArray()) {
+                for (JsonNode event : events) {
+                    if (event instanceof ObjectNode eventObject && !eventObject.has("history"))
+                        eventObject.putArray("history");
+                }
+            }
+        }
+        object.put("formatVersion", AppData.CURRENT_VERSION);
+    }
 	/**
 	 * Writes to a temp file first, then moves it over the real file
 	 */
@@ -92,6 +123,7 @@ public class JsonFileDataStore implements DataStore{
             // The temp file must be in the same folder, otherwise the final move is not a simple rename
             Path folder = file.toAbsolutePath().getParent();
             Files.createDirectories(folder);
+            backUpOlderFile();
             temp = Files.createTempFile(folder, "campusplan-", ".tmp");
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 mapper.writeValue(writer, data);
@@ -115,6 +147,25 @@ public class JsonFileDataStore implements DataStore{
                     + "). The previously saved data has NOT been changed.", e);
         }
 	}
+    private void backUpOlderFile() throws IOException {
+        if (!Files.isRegularFile(file)) return;
+        int version;
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            JsonNode tree = mapper.readTree(reader);
+            if (!(tree instanceof ObjectNode object)) return;
+            version = versionOf(object);
+        } catch (IOException | RuntimeException e) {
+            return;
+        }
+        if (version >= AppData.CURRENT_VERSION) return;
+
+        Path backup = file.resolveSibling(file.getFileName() + ".v" + version + ".bak");
+        for (int n = 1; Files.exists(backup); n++) {
+            if (Files.mismatch(backup, file) == -1L) return;   // same copy already exists
+            backup = file.resolveSibling(file.getFileName() + ".v" + version + "." + n + ".bak");
+        }
+        Files.copy(file, backup);
+    }
 	
 	/**
 	 * Gets the first line of an error message
