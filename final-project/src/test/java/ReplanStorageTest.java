@@ -280,7 +280,7 @@ public class ReplanStorageTest {
         byte[] original = Files.readAllBytes(file);
 
         CampusPlanApp loaded = restart(file);
-        assertEquals(0, backupCount(dir), "nothing is backed up just by loading");
+        assertEquals(1, backupCount(dir), "Loading implicitly upgrades our file, a backup must be made.");
         loaded.save();
 
         Path backup = dir.resolve("data.json.v1.bak");
@@ -329,13 +329,11 @@ public class ReplanStorageTest {
         Path file = dir.resolve("data.json");
         Files.copy(P2_SAMPLE, file);
         byte[] original = Files.readAllBytes(file);
-        CampusPlanApp loaded = restart(file);
         // A folder where the backup would go, so the copy fails
         Path blocker = dir.resolve("data.json.v1.bak");
         Files.createDirectory(blocker);
         Files.writeString(blocker.resolve("keep.txt"), "x");
-
-        assertThrows(StorageException.class, loaded::save);
+        assertThrows(StorageException.class, ()->restart(file));
         assertTrue(java.util.Arrays.equals(original, Files.readAllBytes(file)), "the original was not replaced");
         try (Stream<Path> leftovers = Files.list(dir)) {
             assertEquals(0, leftovers.filter(p -> p.getFileName().toString().endsWith(".tmp")).count(), "no temp file is left behind");
@@ -355,6 +353,20 @@ public class ReplanStorageTest {
         assertThrows(StorageException.class, loaded::save, "saving stays blocked so the file can't be overwritten");
         assertEquals(broken, Files.readString(file));
         assertEquals(0, backupCount(dir));
+    }
+    @Test
+    void aP2FileBrokenAfterLoadIsStillBackedUpOnSave(@TempDir Path dir) throws Exception{
+        Path file = dir.resolve("data.json");
+        String content = Files.readString(P2_SAMPLE);
+        String corrupted = content.replace("{", "invalid");
+        Files.writeString(file, content);
+
+        StudentManager.getManager().reset();
+        CampusPlanApp loaded = new CampusPlanApp(new JsonFileDataStore(file));
+        loaded.load();
+        Files.writeString(file, corrupted);
+        loaded.save();
+        assertEquals(1, backupCount(dir));
     }
 
     @Test

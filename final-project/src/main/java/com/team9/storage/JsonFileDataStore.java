@@ -63,14 +63,15 @@ public class JsonFileDataStore implements DataStore{
         loadedVersion = 0;
         // A missing file just means this is a first run
         if (!Files.exists(file)) return Optional.empty();
- 
         AppData data;
         int version = 0;
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonNode tree = mapper.readTree(reader);
+            // It's wrong to upgrade the version without checking if it's valid so we do a double mapper call -> this will throw an exception in the likely case that info is malformed
             if (tree instanceof ObjectNode object) {
                 version = versionOf(object);
                 checkSupported(version);
+                backUpOlderFile();
                 upgrade(object, version);
             }
             data = tree == null || tree.isMissingNode() ? null : mapper.treeToValue(tree, AppData.class);
@@ -100,7 +101,7 @@ public class JsonFileDataStore implements DataStore{
     }
 
     private static void upgrade(ObjectNode object, int version) {
-        if (version < 2) {
+        if (version < AppData.CURRENT_VERSION) {
             if (!object.has("closures")) object.putArray("closures");
             JsonNode events = object.get("events");
             if (events != null && events.isArray()) {
@@ -123,7 +124,6 @@ public class JsonFileDataStore implements DataStore{
             // The temp file must be in the same folder, otherwise the final move is not a simple rename
             Path folder = file.toAbsolutePath().getParent();
             Files.createDirectories(folder);
-            backUpOlderFile();
             temp = Files.createTempFile(folder, "campusplan-", ".tmp");
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 mapper.writeValue(writer, data);
@@ -154,6 +154,8 @@ public class JsonFileDataStore implements DataStore{
             JsonNode tree = mapper.readTree(reader);
             if (!(tree instanceof ObjectNode object)) return;
             version = versionOf(object);
+            upgrade(object, version);
+            mapper.treeToValue(tree, AppData.class);
         } catch (IOException | RuntimeException e) {
             return;
         }
