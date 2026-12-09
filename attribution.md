@@ -9,4 +9,5 @@
 11/30/26 - I Kulmaan Singh did not use AI for this iteration.
 
 12/01/26 - I Christopher Ressl used ChatGPT AI to give feedback on algorithmic decisions
-12/01/26 - I Justin Speers did not use AI for this iteration.
+
+12/01/26 - I Justin Speers used AI to help with the worklog and evidence files.
