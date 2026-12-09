@@ -67,6 +67,9 @@ public class JsonFileDataStore implements DataStore{
         int version = 0;
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonNode tree = mapper.readTree(reader);
+            // It's wrong to upgrade the version without checking if it's valid so we do a double mapper call -> this will throw an exception in the likely case that info is malformed
+            mapper.treeToValue(tree, AppData.class);
+
             if (tree instanceof ObjectNode object) {
                 version = versionOf(object);
                 checkSupported(version);
