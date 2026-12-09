@@ -27,7 +27,8 @@ import com.team9.time.TimeInterval;
  */
 public record AppData(int formatVersion, List<StudentData> students, List<RoomData> rooms, List<AvailabilityData> availability, List<EventData> events,
 		List<ClosureData> closures) {
-	public static final int CURRENT_VERSION = 1;
+    public static final int CURRENT_VERSION = 2;
+    public static final int P2_VERSION = 1;
 	
     /**
      * Checks that every section is present and has no empty entries, then stores unmodifiable copies
@@ -120,15 +121,42 @@ public record AppData(int formatVersion, List<StudentData> students, List<RoomDa
      * @param responses each invitee's response, keyed by student ID
      * @param roomId the reserved room's ID, null if there is none
      * @param scheduled the scheduled date and time, null if there is none
+     * @param history the event's rescheduling history
      */
-	public record EventData(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Integer roomId, TimeInterval scheduled) {
-		public EventData {
-			if (plan == null || status == null || responses == null)
-				throw new IllegalArgumentException("An event record is missing its plan/status/response");
-			//Copy in order so the saved file lists responses in invitee order
-			responses = Collections.unmodifiableMap(new LinkedHashMap<>(responses));
-		}
-	}
+    public record EventData(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Integer roomId, TimeInterval scheduled, List<ReplanData> history) {
+        public EventData {
+            if (plan == null || status == null || responses == null)
+                throw new IllegalArgumentException("An event record is missing its plan/status/response");
+            responses = Collections.unmodifiableMap(new LinkedHashMap<>(responses));
+            history = history == null ? List.of() : noNulls(history, "history");
+        }
+        /**
+         * Creates an event record with no rescheduling history
+         */
+        public EventData(int id, EventDraft plan, EventStatus status, Map<Integer, Response> responses, Integer roomId, TimeInterval scheduled) {
+            this(id, plan, status, responses, roomId, scheduled, List.of());
+        }
+    }
+
+    /**
+     * One saved entry of an event's rescheduling history
+     * @param oldRoomId the room the event was in before the change
+     * @param oldSlot the date and time before the change
+     * @param oldResponses every invitee's response before the change
+     * @param newRoomId the room the event was moved to
+     * @param newSlot the date and time it was moved to
+     */
+    public record ReplanData(int oldRoomId, TimeInterval oldSlot, Map<Integer, Response> oldResponses, int newRoomId, TimeInterval newSlot) {
+        public ReplanData {
+            if (oldSlot == null || newSlot == null || oldResponses == null)
+                throw new IllegalArgumentException("A history record is missing its times/responses");
+            for (Map.Entry<Integer, Response> entry : oldResponses.entrySet()) {
+                if (entry.getKey() == null || entry.getValue() == null)
+                    throw new IllegalArgumentException("A history record has an empty response");
+            }
+            oldResponses = Collections.unmodifiableMap(new LinkedHashMap<>(oldResponses));
+        }
+    }
 	
     /**
      * A saved room closure (FR-09)

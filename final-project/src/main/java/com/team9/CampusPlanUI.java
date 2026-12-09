@@ -19,10 +19,12 @@ import com.team9.app.CampusPlanApp;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventStatus;
+import com.team9.event.ReplanRecord;
 import com.team9.event.Response;
 import com.team9.closure.RoomClosure;
 import com.team9.room.Room;
 import com.team9.room.RoomFeature;
+import com.team9.scheduling.ReplacementPreview;
 import com.team9.scheduling.Suggestion;
 import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.JsonFileDataStore;
@@ -258,7 +260,7 @@ public class CampusPlanUI {
     	try {
     		app.addClosure(room.getID(), readInterval());
     		List<Event> flagged = app.flaggedEvents();
-    		ConsoleUtil.waitForInput("Closure added." + (flagged.isEmpty() ? " No events need replanning." : "\n" + describeFlagged(flagged)));
+            ConsoleUtil.waitForInput("Closure added." + (flagged.isEmpty() ? " No events need replanning." : "\n" + describeFlagged(flagged) + "\nUse \"Show events that need replanning\" in this menu (or Manage Events > Replan) to move them."));
     	} catch (IllegalArgumentException e) {
     		// Duplicate closure or an invalid time
     		ConsoleUtil.waitForInput(e.getMessage());
@@ -294,8 +296,16 @@ public class CampusPlanUI {
      * Shows every SCHEDULED event whose room is closed during it (FR-09)
      */
     private void showFlaggedEvents() {
-    	List<Event> flagged = app.flaggedEvents();
-    	ConsoleUtil.waitForInput(flagged.isEmpty() ? "No events need replanning." : describeFlagged(flagged));
+        List<Event> flagged = app.flaggedEvents();
+        if (flagged.isEmpty()) {
+            ConsoleUtil.waitForInput("No events need replanning.");
+            return;
+        }
+        System.out.println(describeFlagged(flagged));
+        String[] choices = flagged.stream().map(e -> e.toString()).toArray(String[]::new);
+        int choice = ConsoleUtil.readChoice("Choose an event to replan:", "Invalid choice, try again", choices);
+        if (choice != -1)
+            replanEvent(flagged.get(choice));
     }
 
     /**
@@ -355,7 +365,8 @@ public class CampusPlanUI {
     				"Cancel event",
     				"Export event roster (CSV)",
     				"Record attendance response",
-    				"Suggest rooms and times (top 5)"
+    				"Suggest rooms and times (top 5)",
+                    "Replan a scheduled event"
     			});
     		if (userChoice == -1)
     			break;
@@ -389,6 +400,9 @@ public class CampusPlanUI {
     			case 8:
     				suggestRoomsAndTimes();
     				break;
+                case 9:
+                    replanChosenEvent();
+                    break;
     			default:
     				break;
     		}
@@ -671,7 +685,17 @@ public class CampusPlanUI {
     	event.getScheduled().ifPresent(slot -> text.append("Scheduled: ").append(slot).append('\n'));
     	if (app.needsReplan(event.getID()))
     		text.append("NEEDS_REPLAN: the room is closed during this event. Reschedule or cancel it.\n");
-    	
+        if (!event.getHistory().isEmpty()) {
+            text.append("Rescheduling history (read only):\n");
+            int number = 1;
+            for (ReplanRecord record : event.getHistory()) {
+                text.append("  ").append(number++).append(". ").append(record.oldRoom().getName()).append(" on ").append(record.oldSlot())
+                        .append(" -> ").append(record.newRoom().getName()).append(" on ").append(record.newSlot())
+                        .append(record.timeChanged() ? " (responses reset)" : " (responses kept)").append('\n');
+                text.append("     Responses before: ").append(record.oldResponses().entrySet().stream()
+                        .map(r -> nameOf(r.getKey()) + " " + r.getValue()).collect(Collectors.joining(", "))).append('\n');
+            }
+        }
     	// Responses and eligibility are reported separately (FR-06)
     	text.append("Invitees:\n");
     	text.append(app.attendance().summarize(event.getID()).describe(id -> {
@@ -736,7 +760,92 @@ public class CampusPlanUI {
     		ConsoleUtil.waitForInput("The event was not scheduled: " + e.getMessage() + "\nNothing was changed.");
     	}
     }
+    private void replanChosenEvent() {
+        Event event = chooseEvent();
+        if (event != null)
+            replanEvent(event);
+    }
 
+    private void replanEvent(Event event) {
+        if (event.getStatus() != EventStatus.SCHEDULED) {
+            ConsoleUtil.waitForInput("Only SCHEDULED events can be replanned, but this event is " + event.getStatus());
+            return;
+        }
+        System.out.println(describe(event));
+
+        SuggestionResult result;
+        try {
+            result = app.replacementOptions(event.getID());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ConsoleUtil.waitForInput("No replacement options could be made: " + e.getMessage());
+            return;
+        }
+        if (result.isEmpty()) {
+            offerKeepOrCancel(event, result);
+            return;
+        }
+
+        List<Suggestion> options = result.suggestions();
+        System.out.println("Best " + options.size() + " of " + result.validCount() + " replacement options for \""
+                + event.getPlan().title() + "\" (needs at least " + event.getPlan().minAttendance() + " attendees):");
+        String[] choices = new String[options.size()];
+        for (int i = 0; i < options.size(); i++) {
+            Suggestion option = options.get(i);
+            System.out.print((i + 1) + ". " + option.describe(this::nameOf));
+            choices[i] = option.room().getName() + ", " + option.slot() + " (" + option.eligible().size() + " can attend)";
+        }
+        int choice = ConsoleUtil.readChoice("Choose an option to preview:", "Invalid choice, try again", choices);
+        if (choice == -1) {
+            ConsoleUtil.waitForInput("Nothing was changed.");
+            return;
+        }
+        Suggestion picked = options.get(choice);
+
+        ReplacementPreview preview;
+        try {
+            preview = app.previewReplacement(event.getID(), picked.room().getID(), picked.slot());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ConsoleUtil.waitForInput("That option can no longer be used: " + e.getMessage() + "\nNothing was changed.");
+            return;
+        }
+        System.out.println("Preview of the change (nothing is changed yet):");
+        System.out.print(preview.describe(this::nameOf));
+        if (!ConsoleUtil.getConfirmation("Confirm? (yes/no): ")) {
+            ConsoleUtil.waitForInput("The replacement was not confirmed. Nothing was changed.");
+            return;
+        }
+        try {
+            app.confirmReplacement(event.getID(), picked.room().getID(), picked.slot());
+            ConsoleUtil.waitForInput("Event replanned (use \"Undo last change\" to reverse it):\n" + describe(event));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ConsoleUtil.waitForInput("The event was not replanned: " + e.getMessage() + "\nNothing was changed.");
+        }
+    }
+
+    private void offerKeepOrCancel(Event event, SuggestionResult result) {
+        System.out.println(result.report().describe());
+        int choice = ConsoleUtil.readChoice("What do you want to do with \"" + event.getPlan().title() + "\"?", "Invalid choice, try again",
+                new String[] { "Keep the event as it is (it stays flagged if its room is closed)", "Cancel the event" });
+        if (choice != 1) {
+            ConsoleUtil.waitForInput("The event was kept as it is. Nothing was changed.");
+            return;
+        }
+        if (!ConsoleUtil.getConfirmation("Are you sure you want to cancel this event? It cannot be scheduled again. (yes/no): ")) {
+            ConsoleUtil.waitForInput("The event was not cancelled. Nothing was changed.");
+            return;
+        }
+        try {
+            app.cancelEvent(event.getID());
+            ConsoleUtil.waitForInput("Event cancelled. Its room and the invitees' time are free again.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ConsoleUtil.waitForInput("The event was not cancelled: " + e.getMessage());
+        }
+    }
+
+    private String nameOf(int id) {
+        Student student = app.students().getStudent(id);
+        return student == null ? "student " + id : student.getName();
+    }
     //--------------------------------------------UNDO / REDO--------------------------------------------------
     /**
      * Undoes the most recent change (FR-08). Data and reservations go back together.
