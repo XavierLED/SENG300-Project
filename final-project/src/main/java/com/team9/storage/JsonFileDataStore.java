@@ -154,6 +154,8 @@ public class JsonFileDataStore implements DataStore{
             JsonNode tree = mapper.readTree(reader);
             if (!(tree instanceof ObjectNode object)) return;
             version = versionOf(object);
+            upgrade(object, version);
+            mapper.treeToValue(tree, AppData.class);
         } catch (IOException | RuntimeException e) {
             return;
         }
