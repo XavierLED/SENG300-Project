@@ -280,7 +280,7 @@ public class ReplanStorageTest {
         byte[] original = Files.readAllBytes(file);
 
         CampusPlanApp loaded = restart(file);
-        assertEquals(0, backupCount(dir), "nothing is backed up just by loading");
+        assertEquals(1, backupCount(dir), "Loading implicitly upgrades our file, a backup must be made.");
         loaded.save();
 
         Path backup = dir.resolve("data.json.v1.bak");
@@ -329,11 +329,11 @@ public class ReplanStorageTest {
         Path file = dir.resolve("data.json");
         Files.copy(P2_SAMPLE, file);
         byte[] original = Files.readAllBytes(file);
-        CampusPlanApp loaded = restart(file);
         // A folder where the backup would go, so the copy fails
         Path blocker = dir.resolve("data.json.v1.bak");
         Files.createDirectory(blocker);
         Files.writeString(blocker.resolve("keep.txt"), "x");
+        CampusPlanApp loaded = restart(file);
 
         assertThrows(StorageException.class, loaded::save);
         assertTrue(java.util.Arrays.equals(original, Files.readAllBytes(file)), "the original was not replaced");
