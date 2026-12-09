@@ -10,4 +10,4 @@
 
 12/01/26 - I Christopher Ressl used ChatGPT AI to give feedback on algorithmic decisions
 
-12/01/26 - I Justin Speers used AI to help with the worklog and evidence files.
+12/01/26 - I Justin Speers used AI to help with the traceability, worklog and evidence files.
