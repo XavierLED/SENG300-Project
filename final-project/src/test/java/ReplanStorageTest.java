@@ -354,6 +354,20 @@ public class ReplanStorageTest {
         assertEquals(broken, Files.readString(file));
         assertEquals(0, backupCount(dir));
     }
+    @Test
+    void aP2FileBrokenAfterLoadIsStillBackedUpOnSave(@TempDir Path dir) throws Exception{
+        Path file = dir.resolve("data.json");
+        String content = Files.readString(P2_SAMPLE);
+        String corrupted = content.replace("{", "invalid");
+        Files.writeString(file, content);
+
+        StudentManager.getManager().reset();
+        CampusPlanApp loaded = new CampusPlanApp(new JsonFileDataStore(file));
+        loaded.load();
+        Files.writeString(file, corrupted);
+        loaded.save();
+        assertEquals(1, backupCount(dir));
+    }
 
     @Test
     void aFileFromANewerProgramIsRejectedAndNotChanged(@TempDir Path dir) throws Exception {
