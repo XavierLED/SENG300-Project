@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReplacementPreview.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.scheduling</a> &gt; <span class="el_source">ReplacementPreview.java</span></div><h1>ReplacementPreview.java</h1><pre class="source lang-java linenums">package com.team9.scheduling;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntFunction;
+
+import com.team9.event.Response;
+import com.team9.room.Room;
+import com.team9.time.TimeInterval;
+
+/**
+ * What would happen if a replacement plan were confirmed (FR-10 / CR-02). Building one changes nothing.
+ *
+ * @param eventId the event being replanned
+ * @param oldRoom the event's current room
+ * @param oldSlot the event's current date/time
+ * @param newRoom the proposed room
+ * @param newSlot the proposed date/time
+ * @param eligible the invitees who could attend the new time, in invitee order
+ * @param ineligibleReasons why each other invitee could not attend the new time
+ * @param losingEligibility invitees who could attend the old time but not the new one
+ * @param responsesReset the current response of every invitee whose response would go back to PENDING.
+ * Empty for a room-only change, since that keeps every response.
+ */
+public record ReplacementPreview(int eventId, Room oldRoom, TimeInterval oldSlot, Room newRoom, TimeInterval newSlot,
+        List&lt;Integer&gt; eligible, Map&lt;Integer, String&gt; ineligibleReasons, List&lt;Integer&gt; losingEligibility,
+        Map&lt;Integer, Response&gt; responsesReset) {
+
+    /** Copies the lists and maps so the preview can't change after it is built */
+<span class="fc" id="L32">    public ReplacementPreview {</span>
+<span class="fc" id="L33">        eligible = List.copyOf(eligible);</span>
+<span class="fc" id="L34">        ineligibleReasons = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(ineligibleReasons));</span>
+<span class="fc" id="L35">        losingEligibility = List.copyOf(losingEligibility);</span>
+<span class="fc" id="L36">        responsesReset = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(responsesReset));</span>
+<span class="fc" id="L37">    }</span>
+
+    /** @return true if the date or time changes, which resets every response to PENDING */
+    public boolean timeChanged() {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        return !oldSlot.equals(newSlot);</span>
+    }
+
+    /**
+     * Builds a readable description for the user to check before confirming
+     * @param nameOf gives a student's name from their ID
+     * @return the description
+     */
+    public String describe(IntFunction&lt;String&gt; nameOf) {
+<span class="fc" id="L50">        StringBuilder text = new StringBuilder();</span>
+<span class="fc" id="L51">        text.append(&quot;Current plan:  &quot;).append(oldRoom.getName()).append(&quot; on &quot;).append(oldSlot).append('\n');</span>
+<span class="fc" id="L52">        text.append(&quot;Proposed plan: &quot;).append(newRoom.getName()).append(&quot; on &quot;).append(newSlot).append('\n');</span>
+<span class="fc" id="L53">        text.append(eligible.size()).append(&quot; can attend: &quot;)</span>
+<span class="fc" id="L54">                .append(String.join(&quot;, &quot;, eligible.stream().map(nameOf::apply).toList())).append('\n');</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        for (Map.Entry&lt;Integer, String&gt; entry : ineligibleReasons.entrySet())</span>
+<span class="fc" id="L56">            text.append(&quot;   Cannot attend: &quot;).append(nameOf.apply(entry.getKey())).append(&quot; - &quot;)</span>
+<span class="fc" id="L57">                    .append(entry.getValue()).append('\n');</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        text.append(&quot;Losing eligibility: &quot;).append(losingEligibility.isEmpty() ? &quot;nobody&quot;</span>
+<span class="fc" id="L59">                : String.join(&quot;, &quot;, losingEligibility.stream().map(nameOf::apply).toList())).append('\n');</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (!timeChanged()) {</span>
+<span class="nc" id="L61">            text.append(&quot;Only the room changes, so every response is kept.\n&quot;);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        } else if (responsesReset.isEmpty()) {</span>
+<span class="nc" id="L63">            text.append(&quot;The time changes, so responses reset to PENDING (none are set yet).\n&quot;);</span>
+        } else {
+<span class="fc" id="L65">            text.append(&quot;The time changes, so these responses reset to PENDING:\n&quot;);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            for (Map.Entry&lt;Integer, Response&gt; entry : responsesReset.entrySet())</span>
+<span class="fc" id="L67">                text.append(&quot;   &quot;).append(nameOf.apply(entry.getKey())).append(&quot; (was &quot;).append(entry.getValue()).append(&quot;)\n&quot;);</span>
+        }
+<span class="fc" id="L69">        return text.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
