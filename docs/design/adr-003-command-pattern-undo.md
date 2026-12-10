@@ -17,7 +17,7 @@ The brief also requires one design pattern that supports undo. In P3 (CR-02), a 
 - **C. No pattern:** a big if/else in the CLI for each type of action.
 
 ## Decision
-Command. `CommandHistory` keeps two stacks, one for undo and one for redo. `run()` executes the command, and only if it works does it go on the undo stack and clear redo.
+Command. `History` keeps two stacks, one for undo and one for redo. `CampusPlanApp.perform()` executes the command, and only if it works does it go on the undo stack and clear redo.
 
 ## Consequences
 - Pro: Each undo only touches what actually changed

@@ -6,7 +6,7 @@
 | --------- | ------------------------- | ----------- | ------------ |
 | P1        | Mon 26 Oct 2026, 11:59 PM | N/A         | N/A          |
 | P2        | Mon 16 Nov 2026, 11:59 PM | Xavier      | Christopher  |
-| P3        | Wed 9 Dec 2026, 11:59 PM  | Christopher         | Justin          |
+| P3        | Wed 9 Dec 2026, 11:59 PM  | Christopher | Justin       |
 
 ## P1: Requirements and first release (FR-01 to FR-03)
 
@@ -39,10 +39,10 @@
 
 ## P3: Change, harden, deliver (CR-01, CR-02)
 
-| Task                            | Req           | Owner | Acceptance criteria                                                                                                                                                                                                                                                                      |
-| ------------------------------- | ------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Change-impact analysis (week 7) | FR-09, FR-10  | Xavier   | Impact analysis, revised acceptance criteria, migration approach and an updated ADR submitted                                                                                                                                                                                            |
-| Room closures                   | FR-09 (CR-01) | Kulmaan   | Duplicate closures rejected; overlapping closures act as one; scheduled events that overlap a closure show NEEDS_REPLAN; removing the last closure clears the flag                                                                                                                       |
+| Task                            | Req           | Owner         | Acceptance criteria                                                                                                                                                                                                                                                                      |
+| ------------------------------- | ------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change-impact analysis (week 7) | FR-09, FR-10  | Xavier        | Impact analysis, revised acceptance criteria, migration approach and an updated ADR submitted                                                                                                                                                                                            |
+| Room closures                   | FR-09 (CR-01) | Kulmaan       | Duplicate closures rejected; overlapping closures act as one; scheduled events that overlap a closure show NEEDS_REPLAN; removing the last closure clears the flag                                                                                                                       |
 | P2 file upgrade                 | FR-09 (CR-01) | Christopher   | The P2 sample file loads with no manual edits, keeping all IDs and responses; the original is backed up before the first upgraded save; an upgrade error doesn't overwrite the file                                                                                                      |
-| Replacement plans               | FR-10 (CR-02) | Tyler, Justin   | The preview shows the old and new room/time, who's eligible, who loses eligibility and which responses reset; confirming is all-or-nothing; a date/time change resets responses to PENDING but a room-only change keeps them; undo restores the whole change; history survives a restart |
-| Final delivery                  | FR-11         | Marut   | User guide, known issues, final retrospective, `p3` tag, group demo (8 min) and individual demos (5 min each)                                                                                                                                                                            |
+| Replacement plans               | FR-10 (CR-02) | Tyler, Justin | The preview shows the old and new room/time, who's eligible, who loses eligibility and which responses reset; confirming is all-or-nothing; a date/time change resets responses to PENDING but a room-only change keeps them; undo restores the whole change; history survives a restart |
+| Final delivery                  | FR-11         | Marut         | User guide, known issues, final retrospective, `p3` tag, group demo (8 min) and individual demos (5 min each)                                                                                                                                                                            |
