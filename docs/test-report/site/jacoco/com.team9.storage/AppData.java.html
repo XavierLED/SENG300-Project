@@ -23,23 +23,34 @@ import com.team9.time.TimeInterval;
  * @param rooms every room
  * @param availability the merged availability of each student that has any
  * @param events every event, including scheduled and cancelled ones
+ * @param closures every room closure (FR-09), empty if there are none
  */
-public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&lt;RoomData&gt; rooms, List&lt;AvailabilityData&gt; availability, List&lt;EventData&gt; events) {
-	public static final int CURRENT_VERSION = 1;
+public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&lt;RoomData&gt; rooms, List&lt;AvailabilityData&gt; availability, List&lt;EventData&gt; events,
+		List&lt;ClosureData&gt; closures) {
+    public static final int CURRENT_VERSION = 2;
+    public static final int P2_VERSION = 1;
 	
     /**
      * Checks that every section is present and has no empty entries, then stores unmodifiable copies
      * @throws IllegalArgumentException if a section is missing or contains null
      */
-<span class="fc" id="L34">	public AppData {</span>
-<span class="pc bpc" id="L35" title="4 of 8 branches missed.">		if (students == null || rooms == null || availability == null || events == null)</span>
-<span class="nc" id="L36">			throw new IllegalArgumentException(&quot;The data is missing a section (students/rooms/availability/events&quot;);</span>
+<span class="fc" id="L37">	public AppData {</span>
+<span class="pc bpc" id="L38" title="4 of 8 branches missed.">		if (students == null || rooms == null || availability == null || events == null)</span>
+<span class="nc" id="L39">			throw new IllegalArgumentException(&quot;The data is missing a section (students/rooms/availability/events&quot;);</span>
 		
-<span class="fc" id="L38">		students = noNulls(students, &quot;students&quot;);</span>
-<span class="fc" id="L39">		rooms = noNulls(rooms, &quot;rooms&quot;);</span>
-<span class="fc" id="L40">		availability = noNulls(availability, &quot;availability&quot;);</span>
-<span class="fc" id="L41">		events = noNulls(events, &quot;events&quot;);</span>
-<span class="fc" id="L42">	}</span>
+<span class="fc" id="L41">		students = noNulls(students, &quot;students&quot;);</span>
+<span class="fc" id="L42">		rooms = noNulls(rooms, &quot;rooms&quot;);</span>
+<span class="fc" id="L43">		availability = noNulls(availability, &quot;availability&quot;);</span>
+<span class="fc" id="L44">		events = noNulls(events, &quot;events&quot;);</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">		closures = closures == null ? List.of() : noNulls(closures, &quot;closures&quot;);</span>
+<span class="fc" id="L46">	}</span>
+	
+    /**
+     * Creates a snapshot with no room closures
+     */
+	public AppData(int formatVersion, List&lt;StudentData&gt; students, List&lt;RoomData&gt; rooms, List&lt;AvailabilityData&gt; availability, List&lt;EventData&gt; events) {
+<span class="fc" id="L52">		this(formatVersion, students, rooms, availability, events, List.of());</span>
+<span class="fc" id="L53">	}</span>
 	
     /**
      * Copies a list after checking it has no null entries (List.copyOf alone would throw a NullPointerException)
@@ -49,10 +60,10 @@ public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&
      * @throws IllegalArgumentException if any entry is null
      */
 	private static &lt;T&gt; List&lt;T&gt; noNulls(List&lt;T&gt; list, String section) {
-<span class="fc bfc" id="L52" title="All 2 branches covered.">		for (T item : list) {</span>
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">			if (item == null) throw new IllegalArgumentException(&quot;The '&quot; + section + &quot;' section contains an empty entry&quot;);</span>
-<span class="fc" id="L54">		}</span>
-<span class="fc" id="L55">		return List.copyOf(list);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">		for (T item : list) {</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">			if (item == null) throw new IllegalArgumentException(&quot;The '&quot; + section + &quot;' section contains an empty entry&quot;);</span>
+<span class="fc" id="L65">		}</span>
+<span class="fc" id="L66">		return List.copyOf(list);</span>
 	}
 	
     /**
@@ -62,10 +73,10 @@ public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&
      * @param email the student's email, as entered
      */
 	public record StudentData(int id, String name, String email) {
-<span class="fc" id="L65">		public StudentData {</span>
-<span class="pc bpc" id="L66" title="2 of 4 branches missed.">			if (name == null || email == null) </span>
-<span class="nc" id="L67">				throw new IllegalArgumentException(&quot;A student record is missing its name/email&quot;);</span>
-<span class="fc" id="L68">		}</span>
+<span class="fc" id="L76">		public StudentData {</span>
+<span class="pc bpc" id="L77" title="2 of 4 branches missed.">			if (name == null || email == null) </span>
+<span class="nc" id="L78">				throw new IllegalArgumentException(&quot;A student record is missing its name/email&quot;);</span>
+<span class="fc" id="L79">		}</span>
 	}
 	
     /**
@@ -76,14 +87,14 @@ public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&
      * @param features the room's features, may be empty
      */
 	public record RoomData(int id, String name, int capacity, List&lt;RoomFeature&gt; features) {
-<span class="fc" id="L79">		public RoomData {</span>
-<span class="pc bpc" id="L80" title="2 of 4 branches missed.">			if (name == null || features == null) </span>
-<span class="nc" id="L81">				throw new IllegalArgumentException(&quot;A room record is missing its name/features&quot;);</span>
-<span class="fc bfc" id="L82" title="All 2 branches covered.">			for (RoomFeature feature : features) {</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">				if (feature == null) throw new IllegalArgumentException(&quot;A room record has an empty feature&quot;);</span>
-<span class="fc" id="L84">			}</span>
-<span class="fc" id="L85">			features = List.copyOf(features);</span>
-<span class="fc" id="L86">		}</span>
+<span class="fc" id="L90">		public RoomData {</span>
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">			if (name == null || features == null) </span>
+<span class="nc" id="L92">				throw new IllegalArgumentException(&quot;A room record is missing its name/features&quot;);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">			for (RoomFeature feature : features) {</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">				if (feature == null) throw new IllegalArgumentException(&quot;A room record has an empty feature&quot;);</span>
+<span class="fc" id="L95">			}</span>
+<span class="fc" id="L96">			features = List.copyOf(features);</span>
+<span class="fc" id="L97">		}</span>
 	}
 	
     /**
@@ -92,14 +103,14 @@ public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&
      * @param intervals the student's intervals (validated by TimeInterval when read)
      */
 	public record AvailabilityData(int studentId, List&lt;TimeInterval&gt; intervals) {
-<span class="fc" id="L95">		public AvailabilityData {</span>
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">			if (intervals == null)</span>
-<span class="nc" id="L97">				throw new IllegalArgumentException(&quot;An availability record is missing its intervals&quot;);</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">			for (TimeInterval interval : intervals) {</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">				if (interval == null) throw new IllegalArgumentException(&quot;An availability record has an empty interval&quot;);</span>
-<span class="fc" id="L100">			}</span>
-<span class="fc" id="L101">			intervals = List.copyOf(intervals);</span>
-<span class="fc" id="L102">		}</span>
+<span class="fc" id="L106">		public AvailabilityData {</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">			if (intervals == null)</span>
+<span class="nc" id="L108">				throw new IllegalArgumentException(&quot;An availability record is missing its intervals&quot;);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">			for (TimeInterval interval : intervals) {</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">				if (interval == null) throw new IllegalArgumentException(&quot;An availability record has an empty interval&quot;);</span>
+<span class="fc" id="L111">			}</span>
+<span class="fc" id="L112">			intervals = List.copyOf(intervals);</span>
+<span class="fc" id="L113">		}</span>
 	}
 	
     /**
@@ -110,14 +121,53 @@ public record AppData(int formatVersion, List&lt;StudentData&gt; students, List&
      * @param responses each invitee's response, keyed by student ID
      * @param roomId the reserved room's ID, null if there is none
      * @param scheduled the scheduled date and time, null if there is none
+     * @param history the event's rescheduling history
      */
-	public record EventData(int id, EventDraft plan, EventStatus status, Map&lt;Integer, Response&gt; responses, Integer roomId, TimeInterval scheduled) {
-<span class="fc" id="L115">		public EventData {</span>
-<span class="pc bpc" id="L116" title="3 of 6 branches missed.">			if (plan == null || status == null || responses == null)</span>
-<span class="nc" id="L117">				throw new IllegalArgumentException(&quot;An event record is missing its plan/status/response&quot;);</span>
-			//Copy in order so the saved file lists responses in invitee order
-<span class="fc" id="L119">			responses = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(responses));</span>
-<span class="fc" id="L120">		}</span>
+    public record EventData(int id, EventDraft plan, EventStatus status, Map&lt;Integer, Response&gt; responses, Integer roomId, TimeInterval scheduled, List&lt;ReplanData&gt; history) {
+<span class="fc" id="L127">        public EventData {</span>
+<span class="pc bpc" id="L128" title="3 of 6 branches missed.">            if (plan == null || status == null || responses == null)</span>
+<span class="nc" id="L129">                throw new IllegalArgumentException(&quot;An event record is missing its plan/status/response&quot;);</span>
+<span class="fc" id="L130">            responses = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(responses));</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">            history = history == null ? List.of() : noNulls(history, &quot;history&quot;);</span>
+<span class="fc" id="L132">        }</span>
+        /**
+         * Creates an event record with no rescheduling history
+         */
+        public EventData(int id, EventDraft plan, EventStatus status, Map&lt;Integer, Response&gt; responses, Integer roomId, TimeInterval scheduled) {
+<span class="fc" id="L137">            this(id, plan, status, responses, roomId, scheduled, List.of());</span>
+<span class="fc" id="L138">        }</span>
+    }
+
+    /**
+     * One saved entry of an event's rescheduling history
+     * @param oldRoomId the room the event was in before the change
+     * @param oldSlot the date and time before the change
+     * @param oldResponses every invitee's response before the change
+     * @param newRoomId the room the event was moved to
+     * @param newSlot the date and time it was moved to
+     */
+    public record ReplanData(int oldRoomId, TimeInterval oldSlot, Map&lt;Integer, Response&gt; oldResponses, int newRoomId, TimeInterval newSlot) {
+<span class="fc" id="L150">        public ReplanData {</span>
+<span class="pc bpc" id="L151" title="3 of 6 branches missed.">            if (oldSlot == null || newSlot == null || oldResponses == null)</span>
+<span class="nc" id="L152">                throw new IllegalArgumentException(&quot;A history record is missing its times/responses&quot;);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            for (Map.Entry&lt;Integer, Response&gt; entry : oldResponses.entrySet()) {</span>
+<span class="pc bpc" id="L154" title="2 of 4 branches missed.">                if (entry.getKey() == null || entry.getValue() == null)</span>
+<span class="nc" id="L155">                    throw new IllegalArgumentException(&quot;A history record has an empty response&quot;);</span>
+<span class="fc" id="L156">            }</span>
+<span class="fc" id="L157">            oldResponses = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(oldResponses));</span>
+<span class="fc" id="L158">        }</span>
+    }
+	
+    /**
+     * A saved room closure (FR-09)
+     * @param roomId the closed room's ID
+     * @param interval when it is closed (validated by TimeInterval when read)
+     */
+	public record ClosureData(int roomId, TimeInterval interval) {
+<span class="fc" id="L167">		public ClosureData {</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">			if (interval == null)</span>
+<span class="nc" id="L169">				throw new IllegalArgumentException(&quot;A closure record is missing its time&quot;);</span>
+<span class="fc" id="L170">		}</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

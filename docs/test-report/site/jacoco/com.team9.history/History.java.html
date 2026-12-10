@@ -43,7 +43,7 @@ import java.util.Optional;
 <span class="pc bpc" id="L43" title="4 of 8 branches missed.">        if (type == null || description == null || undo == null || redo == null)</span>
 <span class="nc" id="L44">            throw new IllegalArgumentException(&quot;Type, description, undo and redo are required&quot;);</span>
 <span class="fc" id="L45">        undoStack.push(new Action(type, description, undo, redo));</span>
-<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (undoStack.size() &gt; LIMIT) undoStack.removeLast(); // forget the oldest</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (undoStack.size() &gt; LIMIT) undoStack.removeLast(); // forget the oldest</span>
 <span class="fc" id="L47">        redoStack.clear();</span>
 <span class="fc" id="L48">    }</span>
 

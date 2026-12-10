@@ -8,13 +8,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
+import com.team9.closure.RoomClosure;
 import com.team9.event.EligibilityRules;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventStatus;
+import com.team9.event.Response;
 import com.team9.room.Room;
 import com.team9.time.OpeningHours;
 import com.team9.time.StudentAvailability;
@@ -33,7 +36,7 @@ public class SchedulingService {
     /** How many suggestions are shown */
     public static final int MAX_SUGGESTIONS = 5;
 
-<span class="fc" id="L36">    private record NamedRule(String label, RoomRule rule) {}</span>
+<span class="fc" id="L39">    private record NamedRule(String label, RoomRule rule) {}</span>
 
     private final Supplier&lt;List&lt;Event&gt;&gt; events;
     private final Supplier&lt;List&lt;Room&gt;&gt; rooms;
@@ -48,18 +51,34 @@ public class SchedulingService {
      * @throws IllegalArgumentException if an argument is null
      */
     public SchedulingService(Supplier&lt;List&lt;Event&gt;&gt; events, Supplier&lt;List&lt;Room&gt;&gt; rooms,
-<span class="fc" id="L51">            IntFunction&lt;StudentAvailability&gt; availability) {</span>
-<span class="pc bpc" id="L52" title="3 of 6 branches missed.">        if (events == null || rooms == null || availability == null)</span>
-<span class="nc" id="L53">            throw new IllegalArgumentException(&quot;Events, rooms and availability are required&quot;);</span>
-<span class="fc" id="L54">        this.events = events;</span>
-<span class="fc" id="L55">        this.rooms = rooms;</span>
-<span class="fc" id="L56">        this.availability = availability;</span>
+            IntFunction&lt;StudentAvailability&gt; availability) {
+<span class="fc" id="L55">        this(events, rooms, availability, (roomId, interval) -&gt; Optional.empty());</span>
+<span class="fc" id="L56">    }</span>
+
+    /**
+     * Creates a service with the standard room rules plus room closures (FR-09):
+     * capacity, features, room closed, room free.
+     * @param events gives every event (looked up on each search)
+     * @param rooms gives every room
+     * @param availability gives a student's availability by ID
+     * @param closures gives the closure blocking a room at a time, or empty if the room is open
+     * @throws IllegalArgumentException if an argument is null
+     */
+    public SchedulingService(Supplier&lt;List&lt;Event&gt;&gt; events, Supplier&lt;List&lt;Room&gt;&gt; rooms,
+            IntFunction&lt;StudentAvailability&gt; availability,
+<span class="fc" id="L69">            BiFunction&lt;Integer, TimeInterval, Optional&lt;RoomClosure&gt;&gt; closures) {</span>
+<span class="pc bpc" id="L70" title="4 of 8 branches missed.">        if (events == null || rooms == null || availability == null || closures == null)</span>
+<span class="nc" id="L71">            throw new IllegalArgumentException(&quot;Events, rooms, availability and closures are required&quot;);</span>
+<span class="fc" id="L72">        this.events = events;</span>
+<span class="fc" id="L73">        this.rooms = rooms;</span>
+<span class="fc" id="L74">        this.availability = availability;</span>
         // The order matters: it decides which reason a rejected candidate is counted under
-<span class="fc" id="L58">        this.roomRules = List.of(</span>
+<span class="fc" id="L76">        this.roomRules = List.of(</span>
                 new NamedRule(&quot;Room too small&quot;, new CapacityRule()),
                 new NamedRule(&quot;Missing a required feature&quot;, new FeatureRule()),
+                new NamedRule(&quot;Room closed&quot;, new RoomOpenRule(closures)),
                 new NamedRule(&quot;Room already booked&quot;, new RoomFreeRule(events)));
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L81">    }</span>
 
     /**
      * Searches every room, date and start time for the event
@@ -69,60 +88,152 @@ public class SchedulingService {
      * @throws IllegalStateException if the event is not a DRAFT
      */
     public SuggestionResult suggest(Event event) {
-<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (event == null) throw new IllegalArgumentException(&quot;Event is required&quot;);</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (event.getStatus() != EventStatus.DRAFT)</span>
-<span class="fc" id="L74">            throw new IllegalStateException(&quot;Only DRAFT events can be planned, but event &quot; + event.getID()</span>
-<span class="fc" id="L75">                    + &quot; is &quot; + event.getStatus());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (event == null) throw new IllegalArgumentException(&quot;Event is required&quot;);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (event.getStatus() != EventStatus.DRAFT)</span>
+<span class="fc" id="L93">            throw new IllegalStateException(&quot;Only DRAFT events can be planned, but event &quot; + event.getID()</span>
+<span class="fc" id="L94">                    + &quot; is &quot; + event.getStatus());</span>
+<span class="fc" id="L95">        return search(event, null, null);</span>
+    }
 
-<span class="fc" id="L77">        EventDraft plan = event.getPlan();</span>
-<span class="fc" id="L78">        List&lt;Event&gt; allEvents = events.get();</span>
-<span class="fc" id="L79">        List&lt;Room&gt; allRooms = rooms.get();</span>
+    /**
+     * Suggests replacement room/time combinations for a SCHEDULED event. Uses the events original
+     * invitees, duration, features, minimum attendance and date window, and the same rules and ranking as suggest.
+     * The events current room and time is left out. Only this events own booking and accepted invitees are ignored,
+     * every other conflict and closure still applies. Nothing is changed.
+     * @param event the scheduled event to replan
+     * @return up to five ranked replacements, and the rejection counts if there are none
+     * @throws IllegalArgumentException if event is null
+     * @throws IllegalStateException if the event is not SCHEDULED
+     */
+    public SuggestionResult suggestReplacements(Event event) {
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (event == null) throw new IllegalArgumentException(&quot;Event is required&quot;);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (event.getStatus() != EventStatus.SCHEDULED)</span>
+<span class="fc" id="L111">            throw new IllegalStateException(&quot;Only SCHEDULED events can be replanned, but event &quot; + event.getID()</span>
+<span class="fc" id="L112">                    + &quot; is &quot; + event.getStatus());</span>
+<span class="fc" id="L113">        return search(event, event.getRoom().orElseThrow(), event.getScheduled().orElseThrow());</span>
+    }
 
-<span class="fc" id="L81">        List&lt;Suggestion&gt; valid = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L82">        Map&lt;String, Integer&gt; byRule = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (NamedRule rule : roomRules) byRule.put(rule.label(), 0);</span>
-<span class="fc" id="L84">        int checked = 0, roomRejections = 0, attendanceRejections = 0;</span>
+    /**
+     * Checks one replacement choice against every rule and shows what confirming it would change (FR-10 / CR-02).
+     * Used for the preview AND again at confirmation, so a choice that went out of date is rejected. Nothing is changed.
+     * @param event the scheduled event to replan
+     * @param room the proposed room
+     * @param slot the proposed date/time
+     * @return the preview
+     * @throws IllegalArgumentException if any argument is null
+     * @throws IllegalStateException if the event is not SCHEDULED, or the choice is the current plan, has the wrong
+     * length, is outside the date window, fails a room rule, or too few invitees could attend
+     */
+    public ReplacementPreview previewReplacement(Event event, Room room, TimeInterval slot) {
+<span class="pc bpc" id="L128" title="3 of 6 branches missed.">        if (event == null || room == null || slot == null)</span>
+<span class="nc" id="L129">            throw new IllegalArgumentException(&quot;Event, room and time are required&quot;);</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (event.getStatus() != EventStatus.SCHEDULED)</span>
+<span class="nc" id="L131">            throw new IllegalStateException(&quot;Only SCHEDULED events can be replanned, but event &quot; + event.getID()</span>
+<span class="nc" id="L132">                    + &quot; is &quot; + event.getStatus());</span>
+<span class="fc" id="L133">        Room oldRoom = event.getRoom().orElseThrow();</span>
+<span class="fc" id="L134">        TimeInterval oldSlot = event.getScheduled().orElseThrow();</span>
+<span class="fc bfc" id="L135" title="All 4 branches covered.">        if (room.equals(oldRoom) &amp;&amp; slot.equals(oldSlot))</span>
+<span class="fc" id="L136">            throw new IllegalStateException(&quot;That is the event's current room and time, choose a different one&quot;);</span>
 
-<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (LocalDate date = plan.windowStart(); !date.isAfter(plan.windowEnd()); date = date.plusDays(1)) {</span>
-<span class="fc" id="L87">            for (LocalTime start = OpeningHours.OPEN;</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">                    !start.plusMinutes(plan.durationMinutes()).isAfter(OpeningHours.CLOSE);</span>
-<span class="fc" id="L89">                    start = start.plusMinutes(OpeningHours.STEP_MINUTES)) {</span>
-<span class="fc" id="L90">                TimeInterval slot = new TimeInterval(date, start, start.plusMinutes(plan.durationMinutes()));</span>
+<span class="fc" id="L138">        EventDraft plan = event.getPlan();</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (slot.durationMinutes() != plan.durationMinutes())</span>
+<span class="fc" id="L140">            throw new IllegalStateException(&quot;The chosen time lasts &quot; + slot.durationMinutes()</span>
+<span class="fc" id="L141">                    + &quot; minutes but the event needs &quot; + plan.durationMinutes());</span>
+<span class="pc bpc" id="L142" title="1 of 4 branches missed.">        if (slot.date().isBefore(plan.windowStart()) || slot.date().isAfter(plan.windowEnd()))</span>
+<span class="fc" id="L143">            throw new IllegalStateException(&quot;The chosen date &quot; + slot.date() + &quot; is outside the event's window &quot;</span>
+<span class="fc" id="L144">                    + plan.windowStart() + &quot; to &quot; + plan.windowEnd());</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        for (NamedRule rule : roomRules) {</span>
+<span class="fc" id="L146">            RuleResult result = rule.rule().check(room, slot, event);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            if (!result.passed()) throw new IllegalStateException(room.getName() + &quot; can't be used: &quot; + result.reason());</span>
+<span class="fc" id="L148">        }</span>
+
+<span class="fc" id="L150">        List&lt;Event&gt; allEvents = events.get();</span>
+<span class="fc" id="L151">        List&lt;Integer&gt; eligible = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L152">        Map&lt;Integer, String&gt; reasons = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L153">        List&lt;Integer&gt; losing = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        for (int studentId : plan.invitees()) {</span>
+<span class="fc" id="L155">            StudentAvailability free = availability.apply(studentId);</span>
+<span class="fc" id="L156">            Optional&lt;String&gt; reason = EligibilityRules.ineligibleReason(studentId, slot, free, event.getID(), allEvents);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">            if (reason.isEmpty()) {</span>
+<span class="fc" id="L158">                eligible.add(studentId);</span>
+            } else {
+<span class="fc" id="L160">                reasons.put(studentId, reason.get());</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                if (EligibilityRules.ineligibleReason(studentId, oldSlot, free, event.getID(), allEvents).isEmpty())</span>
+<span class="fc" id="L162">                    losing.add(studentId);</span>
+            }
+<span class="fc" id="L164">        }</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (eligible.size() &lt; plan.minAttendance())</span>
+<span class="fc" id="L166">            throw new IllegalStateException(&quot;Only &quot; + eligible.size() + &quot; of &quot; + plan.invitees().size()</span>
+<span class="fc" id="L167">                    + &quot; invitees can attend at &quot; + slot + &quot;, but the minimum is &quot; + plan.minAttendance());</span>
+
+        // A changed date/time resets every response that isn't already PENDING
+<span class="fc" id="L170">        Map&lt;Integer, Response&gt; resets = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (!slot.equals(oldSlot))</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            for (Map.Entry&lt;Integer, Response&gt; entry : event.getResponses().entrySet())</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">                if (entry.getValue() != Response.PENDING) resets.put(entry.getKey(), entry.getValue());</span>
+
+<span class="fc" id="L175">        return new ReplacementPreview(event.getID(), oldRoom, oldSlot, room, slot, eligible, reasons, losing, resets);</span>
+    }
+
+    /**
+     * Tries every room at every 30-minute start in the event's window and ranks the valid ones (section 3 rules)
+     * @param event the event to plan
+     * @param skipRoom with skipSlot, the one combination to leave out (the current plan when replanning), or null
+     * @param skipSlot the time that goes with skipRoom, or null
+     * @return the top suggestions and the rejection counts
+     */
+    private SuggestionResult search(Event event, Room skipRoom, TimeInterval skipSlot) {
+<span class="fc" id="L186">        EventDraft plan = event.getPlan();</span>
+<span class="fc" id="L187">        List&lt;Event&gt; allEvents = events.get();</span>
+<span class="fc" id="L188">        List&lt;Room&gt; allRooms = rooms.get();</span>
+
+<span class="fc" id="L190">        List&lt;Suggestion&gt; valid = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L191">        Map&lt;String, Integer&gt; byRule = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        for (NamedRule rule : roomRules) byRule.put(rule.label(), 0);</span>
+<span class="fc" id="L193">        int checked = 0, roomRejections = 0, attendanceRejections = 0;</span>
+
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        for (LocalDate date = plan.windowStart(); !date.isAfter(plan.windowEnd()); date = date.plusDays(1)) {</span>
+<span class="fc" id="L196">            for (LocalTime start = OpeningHours.OPEN;</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                    !start.plusMinutes(plan.durationMinutes()).isAfter(OpeningHours.CLOSE);</span>
+<span class="fc" id="L198">                    start = start.plusMinutes(OpeningHours.STEP_MINUTES)) {</span>
+<span class="fc" id="L199">                TimeInterval slot = new TimeInterval(date, start, start.plusMinutes(plan.durationMinutes()));</span>
 
                 // Who can attend does not depend on the room, so work it out once per time
-<span class="fc" id="L93">                List&lt;Integer&gt; eligible = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L94">                Map&lt;Integer, String&gt; reasons = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">                for (int studentId : plan.invitees()) {</span>
-<span class="fc" id="L96">                    Optional&lt;String&gt; reason = EligibilityRules.ineligibleReason(</span>
-<span class="fc" id="L97">                            studentId, slot, availability.apply(studentId), event.getID(), allEvents);</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">                    if (reason.isEmpty()) eligible.add(studentId);</span>
-<span class="fc" id="L99">                    else reasons.put(studentId, reason.get());</span>
-<span class="fc" id="L100">                }</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">                boolean enoughPeople = eligible.size() &gt;= plan.minAttendance();</span>
+<span class="fc" id="L202">                List&lt;Integer&gt; eligible = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L203">                Map&lt;Integer, String&gt; reasons = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">                for (int studentId : plan.invitees()) {</span>
+<span class="fc" id="L205">                    Optional&lt;String&gt; reason = EligibilityRules.ineligibleReason(</span>
+<span class="fc" id="L206">                            studentId, slot, availability.apply(studentId), event.getID(), allEvents);</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">                    if (reason.isEmpty()) eligible.add(studentId);</span>
+<span class="fc" id="L208">                    else reasons.put(studentId, reason.get());</span>
+<span class="fc" id="L209">                }</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">                boolean enoughPeople = eligible.size() &gt;= plan.minAttendance();</span>
 
-<span class="fc bfc" id="L103" title="All 2 branches covered.">                for (Room room : allRooms) {</span>
-<span class="fc" id="L104">                    checked++;</span>
-<span class="fc" id="L105">                    String failedRule = firstFailedRule(room, slot, event);</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">                    if (failedRule != null) {</span>
-<span class="fc" id="L107">                        roomRejections++;</span>
-<span class="fc" id="L108">                        byRule.merge(failedRule, 1, Integer::sum);</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">                    } else if (!enoughPeople) {</span>
-<span class="fc" id="L110">                        attendanceRejections++;</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">                for (Room room : allRooms) {</span>
+                    // The current plan is not a replacement, so it isn't counted at all
+<span class="fc bfc" id="L214" title="All 4 branches covered.">                    if (room.equals(skipRoom) &amp;&amp; slot.equals(skipSlot)) continue;</span>
+<span class="fc" id="L215">                    checked++;</span>
+<span class="fc" id="L216">                    String failedRule = firstFailedRule(room, slot, event);</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">                    if (failedRule != null) {</span>
+<span class="fc" id="L218">                        roomRejections++;</span>
+<span class="fc" id="L219">                        byRule.merge(failedRule, 1, Integer::sum);</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">                    } else if (!enoughPeople) {</span>
+<span class="fc" id="L221">                        attendanceRejections++;</span>
                     } else {
-<span class="fc" id="L112">                        valid.add(new Suggestion(room, slot, eligible, reasons,</span>
-<span class="fc" id="L113">                                room.getCapacity() - plan.invitees().size()));</span>
+<span class="fc" id="L223">                        valid.add(new Suggestion(room, slot, eligible, reasons,</span>
+<span class="fc" id="L224">                                room.getCapacity() - plan.invitees().size()));</span>
                     }
-<span class="fc" id="L115">                }</span>
+<span class="fc" id="L226">                }</span>
             }
         }
 
-<span class="fc" id="L119">        valid.sort(Comparator</span>
-<span class="fc" id="L120">                .comparingInt((Suggestion s) -&gt; s.eligible().size()).reversed()</span>
-<span class="fc" id="L121">                .thenComparing(Suggestion::slot)</span>
-<span class="fc" id="L122">                .thenComparingInt(Suggestion::unusedSeats)</span>
-<span class="fc" id="L123">                .thenComparingInt(s -&gt; s.room().getID()));</span>
-<span class="fc" id="L124">        List&lt;Suggestion&gt; top = List.copyOf(valid.subList(0, Math.min(MAX_SUGGESTIONS, valid.size())));</span>
-<span class="fc" id="L125">        return new SuggestionResult(top, valid.size(),</span>
+<span class="fc" id="L230">        valid.sort(Comparator</span>
+<span class="fc" id="L231">                .comparingInt((Suggestion s) -&gt; s.eligible().size()).reversed()</span>
+<span class="fc" id="L232">                .thenComparing(Suggestion::slot)</span>
+<span class="fc" id="L233">                .thenComparingInt(Suggestion::unusedSeats)</span>
+<span class="fc" id="L234">                .thenComparingInt(s -&gt; s.room().getID()));</span>
+<span class="fc" id="L235">        List&lt;Suggestion&gt; top = List.copyOf(valid.subList(0, Math.min(MAX_SUGGESTIONS, valid.size())));</span>
+<span class="fc" id="L236">        return new SuggestionResult(top, valid.size(),</span>
                 new NoResultReport(checked, roomRejections, attendanceRejections, byRule));
     }
 
@@ -131,9 +242,9 @@ public class SchedulingService {
      * @return the label of the failed rule, or null if every rule passed
      */
     private String firstFailedRule(Room room, TimeInterval slot, Event event) {
-<span class="fc bfc" id="L134" title="All 2 branches covered.">        for (NamedRule rule : roomRules)</span>
-<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (!rule.rule().check(room, slot, event).passed()) return rule.label();</span>
-<span class="fc" id="L136">        return null;</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">        for (NamedRule rule : roomRules)</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">            if (!rule.rule().check(room, slot, event).passed()) return rule.label();</span>
+<span class="fc" id="L247">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

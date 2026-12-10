@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RescheduleEventCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">final-project</a> &gt; <a href="index.source.html" class="el_package">com.team9.undo</a> &gt; <span class="el_source">RescheduleEventCommand.java</span></div><h1>RescheduleEventCommand.java</h1><pre class="source lang-java linenums">package com.team9.undo;
+
+import java.util.function.Supplier;
+
+import com.team9.event.Event;
+import com.team9.event.EventManager;
+import com.team9.event.EventSnapshot;
+import com.team9.room.Room;
+import com.team9.scheduling.SchedulingService;
+import com.team9.time.TimeInterval;
+
+/**
+ * Confirms a replacement plan for a scheduled event (FR-10 / CR-02). Undo puts back the previous room, time,
+ * responses and history as one step (FR-08); redo rechecks and applies it again.
+ * RescheduleEventCommand
+ */
+public class RescheduleEventCommand implements Command {
+    private final Supplier&lt;EventManager&gt; events;
+    private final Supplier&lt;SchedulingService&gt; scheduling;
+    private final int eventId;
+    private final Room room;
+    private final TimeInterval slot;
+    private EventSnapshot before;
+
+    /**
+     * @param events gives the current event manager (looked up each time, since loading replaces it)
+     * @param scheduling gives a scheduling service built on the current data, used to recheck the choice
+     * @param eventId the scheduled event to move
+     * @param room the new room
+     * @param slot the new date/time
+     */
+    public RescheduleEventCommand(Supplier&lt;EventManager&gt; events, Supplier&lt;SchedulingService&gt; scheduling,
+<span class="fc" id="L33">            int eventId, Room room, TimeInterval slot) {</span>
+<span class="fc" id="L34">        this.events = events;</span>
+<span class="fc" id="L35">        this.scheduling = scheduling;</span>
+<span class="fc" id="L36">        this.eventId = eventId;</span>
+<span class="fc" id="L37">        this.room = room;</span>
+<span class="fc" id="L38">        this.slot = slot;</span>
+<span class="fc" id="L39">    }</span>
+
+    /** Rechecks the choice against the current data, then moves the event. Throws and changes nothing if it is no longer valid. */
+    @Override
+    public void execute() {
+<span class="fc" id="L44">        Event event = events.get().getEvent(eventId)</span>
+<span class="pc" id="L45">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown event ID: &quot; + eventId));</span>
+<span class="fc" id="L46">        scheduling.get().previewReplacement(event, room, slot); // throws if out of date or invalid</span>
+<span class="fc" id="L47">        EventSnapshot snapshot = events.get().snapshot(eventId);</span>
+<span class="fc" id="L48">        events.get().reschedule(eventId, room, slot);</span>
+<span class="fc" id="L49">        before = snapshot; // only kept once the change succeeded</span>
+<span class="fc" id="L50">    }</span>
+
+    /** Puts back the previous plan, responses and history */
+    @Override
+    public void undo() {
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (before == null) throw new IllegalStateException(&quot;Nothing to undo, the replacement never ran&quot;);</span>
+<span class="fc" id="L56">        events.get().restoreSnapshot(before);</span>
+<span class="fc" id="L57">    }</span>
+
+    @Override
+    public String describe() {
+<span class="fc" id="L61">        return &quot;Replan event &quot; + eventId + &quot; to &quot; + room.getName() + &quot; at &quot; + slot;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -25,12 +25,12 @@ public record TimeInterval(LocalDate date, LocalTime start, LocalTime end) imple
 <span class="fc" id="L25">	public TimeInterval {</span>
 <span class="pc bpc" id="L26" title="3 of 6 branches missed.">		if (date == null || start == null || end == null)</span>
 <span class="nc" id="L27">			throw new IllegalArgumentException(&quot;Date, start, and end are all required&quot;);</span>
-<span class="pc bpc" id="L28" title="2 of 4 branches missed.">		if (!OpeningHours.isOnBoundary(start) || !OpeningHours.isOnBoundary(end))</span>
-<span class="nc" id="L29">			throw new IllegalArgumentException(&quot;Times must be on 30-min boundaries&quot;);</span>
-<span class="pc bpc" id="L30" title="1 of 2 branches missed.">		if (!start.isBefore(end))</span>
-<span class="nc" id="L31">			throw new IllegalArgumentException(&quot;Start must be before end&quot;);</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">		if (!OpeningHours.isWithin(start,end))</span>
-<span class="nc" id="L33">			throw new IllegalArgumentException(&quot;Interval must be within opening hours&quot;);</span>
+<span class="pc bpc" id="L28" title="1 of 4 branches missed.">		if (!OpeningHours.isOnBoundary(start) || !OpeningHours.isOnBoundary(end))</span>
+<span class="fc" id="L29">			throw new IllegalArgumentException(&quot;Times must be on 30-min boundaries&quot;);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">		if (!start.isBefore(end))</span>
+<span class="fc" id="L31">			throw new IllegalArgumentException(&quot;Start must be before end&quot;);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">		if (!OpeningHours.isWithin(start,end))</span>
+<span class="fc" id="L33">			throw new IllegalArgumentException(&quot;Interval must be within opening hours&quot;);</span>
 <span class="fc" id="L34">	}</span>
 	
 	/**
@@ -65,7 +65,7 @@ public record TimeInterval(LocalDate date, LocalTime start, LocalTime end) imple
 	 * @return true if same date, and one's end equals other's start
 	 */
 	public boolean touches(TimeInterval other) {
-<span class="pc bpc" id="L68" title="2 of 6 branches missed.">		return date.equals(other.date) &amp;&amp; (end.equals(other.start) || other.end.equals(start));</span>
+<span class="pc bpc" id="L68" title="1 of 6 branches missed.">		return date.equals(other.date) &amp;&amp; (end.equals(other.start) || other.end.equals(start));</span>
 	}
 	
 	/**
@@ -75,10 +75,10 @@ public record TimeInterval(LocalDate date, LocalTime start, LocalTime end) imple
 	 * @throws IllegalArgumentException if the intervals don't overlap or touch
 	 */
 	public TimeInterval union(TimeInterval other) {
-<span class="pc bpc" id="L78" title="3 of 4 branches missed.">		if (!overlaps(other) &amp;&amp; !touches(other))</span>
+<span class="pc bpc" id="L78" title="1 of 4 branches missed.">		if (!overlaps(other) &amp;&amp; !touches(other))</span>
 <span class="nc" id="L79">			throw new IllegalArgumentException(&quot;Cannot merge separated intervals: &quot; + this + &quot; and &quot; + other);</span>
-<span class="pc bpc" id="L80" title="1 of 2 branches missed.">		LocalTime newStart = start.isBefore(other.start) ? start : other.start;</span>
-<span class="pc bpc" id="L81" title="1 of 2 branches missed.">		LocalTime newEnd = end.isAfter(other.end) ? end : other.end;</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">		LocalTime newStart = start.isBefore(other.start) ? start : other.start;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">		LocalTime newEnd = end.isAfter(other.end) ? end : other.end;</span>
 <span class="fc" id="L82">		return new TimeInterval(date, newStart, newEnd);</span>
 	}
 	
