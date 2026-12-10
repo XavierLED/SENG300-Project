@@ -11,11 +11,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.Optional;
  
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 /**
@@ -29,145 +27,88 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 public class JsonFileDataStore implements DataStore{
 	private final Path file;
 	private final ObjectMapper mapper;
-<span class="fc" id="L32">    private int loadedVersion = 0;</span>
+	
 	/**
 	 * Creates a store for the given file, nothing is read/writen until load() or save()
 	 * @param file where the JSON data lives
 	 */
-<span class="fc" id="L37">	public JsonFileDataStore(Path file) {</span>
-<span class="pc bpc" id="L38" title="1 of 2 branches missed.">		if (file == null) throw new IllegalArgumentException(&quot;A data file path is required&quot;);</span>
-<span class="fc" id="L39">		this.file = file;</span>
-<span class="fc" id="L40">		this.mapper = JsonMapper.builder()</span>
-<span class="fc" id="L41">				.addModule(new JavaTimeModule())</span>
-<span class="fc" id="L42">				.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)</span>
-<span class="fc" id="L43">				.enable(SerializationFeature.INDENT_OUTPUT)</span>
-<span class="fc" id="L44">				.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)</span>
-<span class="fc" id="L45">				.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)</span>
-<span class="fc" id="L46">				.build();</span>
-<span class="fc" id="L47">	}</span>
+<span class="fc" id="L35">	public JsonFileDataStore(Path file) {</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">		if (file == null) throw new IllegalArgumentException(&quot;A data file path is required&quot;);</span>
+<span class="fc" id="L37">		this.file = file;</span>
+<span class="fc" id="L38">		this.mapper = JsonMapper.builder()</span>
+<span class="fc" id="L39">				.addModule(new JavaTimeModule())</span>
+<span class="fc" id="L40">				.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)</span>
+<span class="fc" id="L41">				.enable(SerializationFeature.INDENT_OUTPUT)</span>
+<span class="fc" id="L42">				.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)</span>
+<span class="fc" id="L43">				.enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)</span>
+<span class="fc" id="L44">				.build();</span>
+<span class="fc" id="L45">	}</span>
 	
 	/**
 	 * Gets the file this store uses
 	 * @return the data file path
 	 */
 	public Path getFile() {
-<span class="nc" id="L54">		return file;</span>
+<span class="nc" id="L52">		return file;</span>
 	}
-
-    public int migratedFromVersion() {
-<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        return loadedVersion != 0 &amp;&amp; loadedVersion &lt; AppData.CURRENT_VERSION ? loadedVersion : 0;</span>
-    }
 	
 	@Override
 	public Optional&lt;AppData&gt; load() throws StorageException {
-<span class="fc" id="L63">        loadedVersion = 0;</span>
         // A missing file just means this is a first run
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (!Files.exists(file)) return Optional.empty();</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!Files.exists(file)) return Optional.empty();</span>
+ 
         AppData data;
-<span class="fc" id="L67">        int version = 0;</span>
-<span class="fc" id="L68">        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {</span>
-<span class="fc" id="L69">            JsonNode tree = mapper.readTree(reader);</span>
-            // It's wrong to upgrade the version without checking if it's valid so we do a double mapper call -&gt; this will throw an exception in the likely case that info is malformed
-<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (tree instanceof ObjectNode object) {</span>
-<span class="fc" id="L72">                version = versionOf(object);</span>
-<span class="fc" id="L73">                checkSupported(version);</span>
-<span class="fc" id="L74">                backUpOlderFile();</span>
-<span class="fc" id="L75">                upgrade(object, version);</span>
-            }
-<span class="pc bpc" id="L77" title="1 of 4 branches missed.">            data = tree == null || tree.isMissingNode() ? null : mapper.treeToValue(tree, AppData.class);</span>
-<span class="fc" id="L78">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc" id="L61">        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L62">            data = mapper.readValue(reader, AppData.class);</span>
+<span class="fc" id="L63">        } catch (IOException | RuntimeException e) {</span>
             // Invalid JSON, wrong types, missing fields, invalid intervals/events and bad UTF-8 all end up here
-<span class="fc" id="L80">            throw new StorageException(&quot;The data file &quot; + file + &quot; is corrupt or unreadable (&quot; + reason(e)</span>
+<span class="fc" id="L65">            throw new StorageException(&quot;The data file &quot; + file + &quot; is corrupt or unreadable (&quot; + reason(e)</span>
                     + &quot;). The file has NOT been changed.&quot;, e);
-<span class="fc" id="L82">        }</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (data == null)</span>
-<span class="fc" id="L84">            throw new StorageException(&quot;The data file &quot; + file + &quot; is empty. The file has NOT been changed.&quot;);</span>
-<span class="fc" id="L85">        loadedVersion = version;</span>
-<span class="fc" id="L86">        return Optional.of(data);</span>
-    }
-
-    private static int versionOf(ObjectNode object) {
-<span class="fc" id="L90">        JsonNode node = object.get(&quot;formatVersion&quot;);</span>
-<span class="pc bpc" id="L91" title="1 of 4 branches missed.">        if (node == null || node.isNull()) return AppData.P2_VERSION;</span>
-<span class="pc bpc" id="L92" title="2 of 4 branches missed.">        if (!node.isIntegralNumber() || !node.canConvertToInt())</span>
-<span class="nc" id="L93">            throw new IllegalArgumentException(&quot;formatVersion must be a whole number&quot;);</span>
-<span class="fc" id="L94">        return node.intValue();</span>
-    }
-
-    private void checkSupported(int version) {
-<span class="fc bfc" id="L98" title="All 4 branches covered.">        if (version &lt; AppData.P2_VERSION || version &gt; AppData.CURRENT_VERSION)</span>
-<span class="fc" id="L99">            throw new IllegalArgumentException(&quot;unsupported format version &quot; + version + &quot; (this program reads versions &quot;</span>
-                    + AppData.P2_VERSION + &quot; to &quot; + AppData.CURRENT_VERSION + &quot;)&quot;);
-<span class="fc" id="L101">    }</span>
-
-    private static void upgrade(ObjectNode object, int version) {
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (version &lt; AppData.CURRENT_VERSION) {</span>
-<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            if (!object.has(&quot;closures&quot;)) object.putArray(&quot;closures&quot;);</span>
-<span class="fc" id="L106">            JsonNode events = object.get(&quot;events&quot;);</span>
-<span class="pc bpc" id="L107" title="2 of 4 branches missed.">            if (events != null &amp;&amp; events.isArray()) {</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">                for (JsonNode event : events) {</span>
-<span class="pc bpc" id="L109" title="2 of 4 branches missed.">                    if (event instanceof ObjectNode eventObject &amp;&amp; !eventObject.has(&quot;history&quot;))</span>
-<span class="fc" id="L110">                        eventObject.putArray(&quot;history&quot;);</span>
-<span class="fc" id="L111">                }</span>
-            }
-        }
-<span class="fc" id="L114">        object.put(&quot;formatVersion&quot;, AppData.CURRENT_VERSION);</span>
-<span class="fc" id="L115">    }</span>
+<span class="fc" id="L67">        }</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (data == null)</span>
+<span class="nc" id="L69">            throw new StorageException(&quot;The data file &quot; + file + &quot; is empty. The file has NOT been changed.&quot;);</span>
+        // P3 will migrate older versions here (and back up the original first)
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (data.formatVersion() != AppData.CURRENT_VERSION)</span>
+<span class="nc" id="L72">            throw new StorageException(&quot;The data file &quot; + file + &quot; has unsupported format version &quot;</span>
+<span class="nc" id="L73">                    + data.formatVersion() + &quot; (this program reads version &quot; + AppData.CURRENT_VERSION</span>
+                    + &quot;). The file has NOT been changed.&quot;);
+<span class="fc" id="L75">        return Optional.of(data);</span>
+	}
+	
 	/**
 	 * Writes to a temp file first, then moves it over the real file
 	 */
 	@Override
 	public void save(AppData data) throws StorageException {
-<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        if (data == null) throw new StorageException(&quot;There is no data to save&quot;);</span>
-<span class="fc" id="L122">        Path temp = null;</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (data == null) throw new StorageException(&quot;There is no data to save&quot;);</span>
+<span class="fc" id="L84">        Path temp = null;</span>
         try {
             // The temp file must be in the same folder, otherwise the final move is not a simple rename
-<span class="fc" id="L125">            Path folder = file.toAbsolutePath().getParent();</span>
-<span class="fc" id="L126">            Files.createDirectories(folder);</span>
-<span class="fc" id="L127">            temp = Files.createTempFile(folder, &quot;campusplan-&quot;, &quot;.tmp&quot;);</span>
-<span class="fc" id="L128">            try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {</span>
-<span class="fc" id="L129">                mapper.writeValue(writer, data);</span>
+<span class="fc" id="L87">            Path folder = file.toAbsolutePath().getParent();</span>
+<span class="fc" id="L88">            Files.createDirectories(folder);</span>
+<span class="fc" id="L89">            temp = Files.createTempFile(folder, &quot;campusplan-&quot;, &quot;.tmp&quot;);</span>
+<span class="fc" id="L90">            try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L91">                mapper.writeValue(writer, data);</span>
             }
             try {
-<span class="fc" id="L132">                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="nc" id="L133">            } catch (AtomicMoveNotSupportedException e) {</span>
+<span class="fc" id="L94">                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L95">            } catch (AtomicMoveNotSupportedException e) {</span>
                 // Some file systems cannot do an atomic move, a normal replace is the best available
-<span class="nc" id="L135">                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="fc" id="L136">            }</span>
-<span class="nc" id="L137">        } catch (IOException | RuntimeException e) {</span>
+<span class="nc" id="L97">                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L98">            }</span>
+<span class="nc" id="L99">        } catch (IOException | RuntimeException e) {</span>
             // Remove the half-finished temp file. The real file was never touched.
-<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (temp != null) {</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            if (temp != null) {</span>
                 try {
-<span class="nc" id="L141">                    Files.deleteIfExists(temp);</span>
-<span class="nc" id="L142">                } catch (IOException ignored) {</span>
+<span class="nc" id="L103">                    Files.deleteIfExists(temp);</span>
+<span class="nc" id="L104">                } catch (IOException ignored) {</span>
                     // Nothing more we can do, and the real data file is still safe
-<span class="nc" id="L144">                }</span>
+<span class="nc" id="L106">                }</span>
             }
-<span class="nc" id="L146">            throw new StorageException(&quot;Could not save to &quot; + file + &quot; (&quot; + reason(e)</span>
+<span class="nc" id="L108">            throw new StorageException(&quot;Could not save to &quot; + file + &quot; (&quot; + reason(e)</span>
                     + &quot;). The previously saved data has NOT been changed.&quot;, e);
-<span class="fc" id="L148">        }</span>
-<span class="fc" id="L149">	}</span>
-    private void backUpOlderFile() throws IOException {
-<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        if (!Files.isRegularFile(file)) return;</span>
-        int version;
-<span class="fc" id="L153">        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {</span>
-<span class="fc" id="L154">            JsonNode tree = mapper.readTree(reader);</span>
-<span class="pc bpc" id="L155" title="1 of 2 branches missed.">            if (!(tree instanceof ObjectNode object)) return;</span>
-<span class="fc" id="L156">            version = versionOf(object);</span>
-<span class="fc" id="L157">            upgrade(object, version);</span>
-<span class="fc" id="L158">            mapper.treeToValue(tree, AppData.class);</span>
-<span class="pc bnc" id="L159" title="All 2 branches missed.">        } catch (IOException | RuntimeException e) {</span>
-<span class="fc" id="L160">            return;</span>
-<span class="fc" id="L161">        }</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (version &gt;= AppData.CURRENT_VERSION) return;</span>
-
-<span class="fc" id="L164">        Path backup = file.resolveSibling(file.getFileName() + &quot;.v&quot; + version + &quot;.bak&quot;);</span>
-<span class="fc bfc" id="L165" title="All 2 branches covered.">        for (int n = 1; Files.exists(backup); n++) {</span>
-<span class="fc bfc" id="L166" title="All 2 branches covered.">            if (Files.mismatch(backup, file) == -1L) return;   // same copy already exists</span>
-<span class="fc" id="L167">            backup = file.resolveSibling(file.getFileName() + &quot;.v&quot; + version + &quot;.&quot; + n + &quot;.bak&quot;);</span>
-        }
-<span class="fc" id="L169">        Files.copy(file, backup);</span>
-<span class="fc" id="L170">    }</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">	}</span>
 	
 	/**
 	 * Gets the first line of an error message
@@ -175,9 +116,9 @@ public class JsonFileDataStore implements DataStore{
 	 * @return a short reason
 	 */
 	private static String reason(Exception e) {
-<span class="fc" id="L178">		String message = e.getMessage();</span>
-<span class="pc bpc" id="L179" title="1 of 2 branches missed.">		if (message == null) return e.getClass().getSimpleName();</span>
-<span class="fc" id="L180">		return message.lines().findFirst().orElse(message);</span>
+<span class="fc" id="L119">		String message = e.getMessage();</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">		if (message == null) return e.getClass().getSimpleName();</span>
+<span class="fc" id="L121">		return message.lines().findFirst().orElse(message);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

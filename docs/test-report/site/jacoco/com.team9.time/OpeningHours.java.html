@@ -23,7 +23,7 @@ public final class OpeningHours {
 	 * @return true if the minute is 00 or 30 with no seconds/fractions
 	 */
 	public static boolean isOnBoundary(LocalTime time) {
-<span class="pc bpc" id="L26" title="2 of 6 branches missed.">		return time.getMinute() % STEP_MINUTES == 0 &amp;&amp; time.getSecond() == 0 &amp;&amp; time.getNano() == 0;</span>
+<span class="pc bpc" id="L26" title="3 of 6 branches missed.">		return time.getMinute() % STEP_MINUTES == 0 &amp;&amp; time.getSecond() == 0 &amp;&amp; time.getNano() == 0;</span>
 	}
 	
 	/**
@@ -33,7 +33,7 @@ public final class OpeningHours {
 	 * @return true if the start is no earlier than 09:00 and the end is no later than 22:00
 	 */
 	public static boolean isWithin(LocalTime start, LocalTime end) {
-<span class="fc bfc" id="L36" title="All 4 branches covered.">		return !start.isBefore(OPEN) &amp;&amp; !end.isAfter(CLOSE);</span>
+<span class="pc bpc" id="L36" title="2 of 4 branches missed.">		return !start.isBefore(OPEN) &amp;&amp; !end.isAfter(CLOSE);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

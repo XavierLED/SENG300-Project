@@ -19,12 +19,9 @@ import com.team9.app.CampusPlanApp;
 import com.team9.event.Event;
 import com.team9.event.EventDraft;
 import com.team9.event.EventStatus;
-import com.team9.event.ReplanRecord;
 import com.team9.event.Response;
-import com.team9.closure.RoomClosure;
 import com.team9.room.Room;
 import com.team9.room.RoomFeature;
-import com.team9.scheduling.ReplacementPreview;
 import com.team9.scheduling.Suggestion;
 import com.team9.scheduling.SuggestionResult;
 import com.team9.storage.JsonFileDataStore;
@@ -42,7 +39,7 @@ import com.team9.ui.StudentSearchMenu;
  * CampusPlanUI
  */
 public class CampusPlanUI {
-<span class="nc" id="L45">    private static boolean initialized = false;</span>
+<span class="nc" id="L42">    private static boolean initialized = false;</span>
     private final CampusPlanApp app;
     private final Path seedFolder;
 
@@ -55,22 +52,22 @@ public class CampusPlanUI {
      * @throws IllegalArgumentException if an arg is null
      * 
      */
-<span class="nc" id="L58">    CampusPlanUI(CampusPlanApp app, Path seedFolder) {</span>
+<span class="nc" id="L55">    CampusPlanUI(CampusPlanApp app, Path seedFolder) {</span>
         // If we have alreayd initialized the UI, throw an error
-<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (initialized)</span>
-<span class="nc" id="L61">            throw new IllegalStateException(&quot;Cannot initialize multiple CampusUI classes.&quot;);</span>
-<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (app == null || seedFolder == null)</span>
-<span class="nc" id="L63">        	throw new IllegalArgumentException(&quot;The app and seed folder are required&quot;);</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if (initialized)</span>
+<span class="nc" id="L58">            throw new IllegalStateException(&quot;Cannot initialize multiple CampusUI classes.&quot;);</span>
+<span class="nc bnc" id="L59" title="All 4 branches missed.">        if (app == null || seedFolder == null)</span>
+<span class="nc" id="L60">        	throw new IllegalArgumentException(&quot;The app and seed folder are required&quot;);</span>
         
-<span class="nc" id="L65">        initialized = true;</span>
-<span class="nc" id="L66">        this.app = app;</span>
-<span class="nc" id="L67">        this.seedFolder = seedFolder;</span>
-<span class="nc" id="L68">    }</span>
+<span class="nc" id="L62">        initialized = true;</span>
+<span class="nc" id="L63">        this.app = app;</span>
+<span class="nc" id="L64">        this.seedFolder = seedFolder;</span>
+<span class="nc" id="L65">    }</span>
 
-<span class="nc" id="L70">    private record MenuChoice(String name, Runnable function) {</span>
+<span class="nc" id="L67">    private record MenuChoice(String name, Runnable function) {</span>
     };
     
-<span class="nc" id="L73">    private record SeedOption(String name, String fileName) {</span>
+<span class="nc" id="L70">    private record SeedOption(String name, String fileName) {</span>
     };
 
     /**
@@ -78,7 +75,7 @@ public class CampusPlanUI {
      */
     public void run() {
         // The menu choices and where they go.
-<span class="nc" id="L81">        MenuChoice[] menuChoices = {</span>
+<span class="nc" id="L78">        MenuChoice[] menuChoices = {</span>
         		new MenuChoice(&quot;Manage Students&quot;, this::studentMenu),
                 new MenuChoice(&quot;Manage Rooms&quot;, this::roomsMenu),
                 new MenuChoice(&quot;Manage Events&quot;, this::eventMenu),
@@ -87,18 +84,18 @@ public class CampusPlanUI {
                 new MenuChoice(&quot;Redo last undone change&quot;, this::redoLast),
                 new MenuChoice(&quot;Save / Load Data&quot;, this::dataMenu),
         };
-<span class="nc" id="L90">        String[] names = Arrays.stream(menuChoices).map(MenuChoice::name).toArray(String[]::new);</span>
+<span class="nc" id="L87">        String[] names = Arrays.stream(menuChoices).map(MenuChoice::name).toArray(String[]::new);</span>
         for (;;) {
         	//Gets user choice
-<span class="nc" id="L93">        	int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again.&quot;, names);</span>
-<span class="nc bnc" id="L94" title="All 2 branches missed.">        	if (userChoice == -1) break;</span>
-<span class="nc" id="L95">        	menuChoices[userChoice].function().run();</span>
-<span class="nc" id="L96">        }</span>
+<span class="nc" id="L90">        	int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again.&quot;, names);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        	if (userChoice == -1) break;</span>
+<span class="nc" id="L92">        	menuChoices[userChoice].function().run();</span>
+<span class="nc" id="L93">        }</span>
         //Give user a chance to save their work
-<span class="nc bnc" id="L98" title="All 2 branches missed.">        if (ConsoleUtil.getConfirmation(&quot;Save changes before exiting? (yes/no): &quot;)) </span>
-<span class="nc" id="L99">        	save();</span>
-<span class="nc" id="L100">        System.out.println(&quot;Thank you for using CampusPlan!&quot;);</span>
-<span class="nc" id="L101">    }</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (ConsoleUtil.getConfirmation(&quot;Save changes before exiting? (yes/no): &quot;)) </span>
+<span class="nc" id="L96">        	save();</span>
+<span class="nc" id="L97">        System.out.println(&quot;Thank you for using CampusPlan!&quot;);</span>
+<span class="nc" id="L98">    }</span>
 
     //--------------------------------------------STUDENTS MENU--------------------------------------------------
     /**
@@ -106,65 +103,65 @@ public class CampusPlanUI {
      */
     private void studentMenu() {
         for (;;) {
-<span class="nc" id="L109">            System.out.println(&quot;Welcome to the student menu.&quot;);</span>
-<span class="nc" id="L110">            String[] choices = {</span>
+<span class="nc" id="L106">            System.out.println(&quot;Welcome to the student menu.&quot;);</span>
+<span class="nc" id="L107">            String[] choices = {</span>
                     &quot;View Students&quot;,
                     &quot;Edit Students&quot;,
                     &quot;Create Student&quot;,
             };
             // Gets the user choice for the initial menu
-<span class="nc" id="L116">            int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Please try again.&quot;,</span>
+<span class="nc" id="L113">            int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Please try again.&quot;,</span>
                     choices);
             // If the choice is -1 return.
-<span class="nc bnc" id="L119" title="All 2 branches missed.">            if (userChoice == -1)</span>
-<span class="nc" id="L120">                break;</span>
-<span class="nc bnc" id="L121" title="All 4 branches missed.">            switch (userChoice) {</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            if (userChoice == -1)</span>
+<span class="nc" id="L117">                break;</span>
+<span class="nc bnc" id="L118" title="All 4 branches missed.">            switch (userChoice) {</span>
                 case 0:
-<span class="nc" id="L123">                    chooseStudent(&quot;Search available students: &quot;);</span>
-<span class="nc" id="L124">                    break;</span>
+<span class="nc" id="L120">                    chooseStudent(&quot;Search available students: &quot;);</span>
+<span class="nc" id="L121">                    break;</span>
                 case 1: {
-<span class="nc" id="L126">                    Student student = chooseStudent(&quot;Search available students: &quot;);</span>
-<span class="nc bnc" id="L127" title="All 2 branches missed.">                    if (student == null)</span>
-<span class="nc" id="L128">                        break;</span>
-<span class="nc" id="L129">                    int choice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Please try again.&quot;,</span>
+<span class="nc" id="L123">                    Student student = chooseStudent(&quot;Search available students: &quot;);</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">                    if (student == null)</span>
+<span class="nc" id="L125">                        break;</span>
+<span class="nc" id="L126">                    int choice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Please try again.&quot;,</span>
                             new String[] {
                                     &quot;Edit Name&quot;,
                                     &quot;Edit Email&quot;
                             });
                     try {
-<span class="nc bnc" id="L135" title="All 3 branches missed.">                        switch (choice) {</span>
+<span class="nc bnc" id="L132" title="All 3 branches missed.">                        switch (choice) {</span>
                             case 0:
-<span class="nc" id="L137">                                app.students().editName(student, ConsoleUtil.readString(&quot;Please enter a name: &quot;, &quot;Invalid name provided&quot;, null, true));</span>
-<span class="nc" id="L138">                                ConsoleUtil.waitForInput(&quot;Updated: &quot; + student);</span>
-<span class="nc" id="L139">                                break;</span>
+<span class="nc" id="L134">                                app.students().editName(student, ConsoleUtil.readString(&quot;Please enter a name: &quot;, &quot;Invalid name provided&quot;, null, true));</span>
+<span class="nc" id="L135">                                ConsoleUtil.waitForInput(&quot;Updated: &quot; + student);</span>
+<span class="nc" id="L136">                                break;</span>
                             case 1:
-<span class="nc" id="L141">                                app.students().editEmail(student, ConsoleUtil.readString(&quot;Please enter an email: &quot;, &quot;Invalid email provided&quot;, null, true));</span>
-<span class="nc" id="L142">                                ConsoleUtil.waitForInput(&quot;Updated: &quot; + student);</span>
-<span class="nc" id="L143">                                break;</span>
+<span class="nc" id="L138">                                app.students().editEmail(student, ConsoleUtil.readString(&quot;Please enter an email: &quot;, &quot;Invalid email provided&quot;, null, true));</span>
+<span class="nc" id="L139">                                ConsoleUtil.waitForInput(&quot;Updated: &quot; + student);</span>
+<span class="nc" id="L140">                                break;</span>
                             default:
                                 break;
                         }
-<span class="nc" id="L147">                    } catch (RuntimeException e) {</span>
-<span class="nc" id="L148">                        ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L149">                    }</span>
-<span class="nc" id="L150">                    break;</span>
+<span class="nc" id="L144">                    } catch (RuntimeException e) {</span>
+<span class="nc" id="L145">                        ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L146">                    }</span>
+<span class="nc" id="L147">                    break;</span>
                 }
                 case 2: {
-<span class="nc" id="L153">                    String name = ConsoleUtil.readString(&quot;Please enter the student name: &quot;, &quot;Invalid name provided.&quot;, null, false);</span>
-<span class="nc" id="L154">                    String email = ConsoleUtil.readString(&quot;Please enter the student email&quot;, &quot;Invalid email provided.&quot;, null, false);</span>
+<span class="nc" id="L150">                    String name = ConsoleUtil.readString(&quot;Please enter the student name: &quot;, &quot;Invalid name provided.&quot;, null, false);</span>
+<span class="nc" id="L151">                    String email = ConsoleUtil.readString(&quot;Please enter the student email&quot;, &quot;Invalid email provided.&quot;, null, false);</span>
                     try {
-<span class="nc" id="L156">                        Student created = app.students().createStudent(name, email);</span>
-<span class="nc" id="L157">                        ConsoleUtil.waitForInput(&quot;Successfully created new student: &quot; + created);</span>
-<span class="nc" id="L158">                    } catch (RuntimeException e) {</span>
-<span class="nc" id="L159">                        ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L160">                    }</span>
-<span class="nc" id="L161">                    break;</span>
+<span class="nc" id="L153">                        Student created = app.students().createStudent(name, email);</span>
+<span class="nc" id="L154">                        ConsoleUtil.waitForInput(&quot;Successfully created new student: &quot; + created);</span>
+<span class="nc" id="L155">                    } catch (RuntimeException e) {</span>
+<span class="nc" id="L156">                        ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L157">                    }</span>
+<span class="nc" id="L158">                    break;</span>
                 }
                 default:
                     break;
             }
-<span class="nc" id="L166">        }</span>
-<span class="nc" id="L167">    }</span>
+<span class="nc" id="L163">        }</span>
+<span class="nc" id="L164">    }</span>
     
     /*
      * Lets user search and pick a student, cleans up the code a bit to have this separated
@@ -172,7 +169,7 @@ public class CampusPlanUI {
      * @return the chosen student (or null if exited)
      */
     private Student chooseStudent(String prompt) {
-<span class="nc" id="L175">    	return new StudentSearchMenu(app.students().getAll()).search(prompt, &quot;Invalid student choice&quot;);</span>
+<span class="nc" id="L172">    	return new StudentSearchMenu(app.students().getAll()).search(prompt, &quot;Invalid student choice&quot;);</span>
     }
 
     //--------------------------------------------ROOMS MENU--------------------------------------------------
@@ -185,152 +182,45 @@ public class CampusPlanUI {
      */
     private void roomsMenu() {
     	for (;;) {
-<span class="nc" id="L188">    		System.out.println(&quot;Welcome to the room menu.&quot;);</span>
-<span class="nc" id="L189">    		int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
+<span class="nc" id="L185">    		System.out.println(&quot;Welcome to the room menu.&quot;);</span>
+<span class="nc" id="L186">    		int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
     				&quot;View all rooms&quot;,
     				&quot;Filter rooms by capacity and features&quot;,
-    				&quot;Search rooms by name or capacity&quot;,
-    				&quot;View room closures&quot;,
-    				&quot;Close a room for a date and time&quot;,
-    				&quot;Remove a room closure&quot;,
-    				&quot;Show events that need replanning&quot;
+    				&quot;Search rooms by name or capacity&quot;
     			});
-<span class="nc bnc" id="L198" title="All 2 branches missed.">    		if (userChoice == -1) {</span>
-<span class="nc" id="L199">    			break;</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">    		if (userChoice == -1) {</span>
+<span class="nc" id="L192">    			break;</span>
     		}
     		
-<span class="nc bnc" id="L202" title="All 8 branches missed.">    		switch (userChoice) {</span>
+<span class="nc bnc" id="L195" title="All 4 branches missed.">    		switch (userChoice) {</span>
     			case 0:
-<span class="nc" id="L204">    				showRooms(app.rooms().getAll());</span>
-<span class="nc" id="L205">    				break;</span>
+<span class="nc" id="L197">    				showRooms(app.rooms().getAll());</span>
+<span class="nc" id="L198">    				break;</span>
     			case 1:
-<span class="nc" id="L207">    				int minCapacity = ConsoleUtil.readInt(&quot;Minimum capacity (1-100): &quot;, &quot;Please enter a whole number in that range&quot;, 1, 100);</span>
-<span class="nc" id="L208">    				Set&lt;RoomFeature&gt; required = chooseFeatures(&quot;Require&quot;);</span>
-<span class="nc" id="L209">    				showRooms(app.rooms().filter(minCapacity, required));</span>
-<span class="nc" id="L210">    				break;</span>
+<span class="nc" id="L200">    				int minCapacity = ConsoleUtil.readInt(&quot;Minimum capacity (1-100): &quot;, &quot;Please enter a whole number in that range&quot;, 1, 100);</span>
+<span class="nc" id="L201">    				Set&lt;RoomFeature&gt; required = chooseFeatures(&quot;Require&quot;);</span>
+<span class="nc" id="L202">    				showRooms(app.rooms().filter(minCapacity, required));</span>
+<span class="nc" id="L203">    				break;</span>
     			case 2:
-<span class="nc" id="L212">    				new RoomSearchMenu(app.rooms().getAll()).search(&quot;Search rooms: &quot;, &quot;Invalid room choice&quot;);</span>
-<span class="nc" id="L213">    				break;</span>
-    			case 3:
-<span class="nc" id="L215">    				showClosures();</span>
-<span class="nc" id="L216">    				break;</span>
-    			case 4:
-<span class="nc" id="L218">    				addClosure();</span>
-<span class="nc" id="L219">    				break;</span>
-    			case 5:
-<span class="nc" id="L221">    				removeClosure();</span>
-<span class="nc" id="L222">    				break;</span>
-    			case 6:
-<span class="nc" id="L224">    				showFlaggedEvents();</span>
-<span class="nc" id="L225">    				break;</span>
+<span class="nc" id="L205">    				new RoomSearchMenu(app.rooms().getAll()).search(&quot;Search rooms: &quot;, &quot;Invalid room choice&quot;);</span>
+<span class="nc" id="L206">    				break;</span>
     			default:
     				break;
     		}
-<span class="nc" id="L229">    	}</span>
-<span class="nc" id="L230">    }</span>
-
-    /**
-     * Shows every room's closures, with overlapping ones joined into one closed block (FR-09)
-     */
-    private void showClosures() {
-<span class="nc bnc" id="L236" title="All 2 branches missed.">    	if (app.closures().isEmpty()) {</span>
-<span class="nc" id="L237">    		ConsoleUtil.waitForInput(&quot;No rooms are closed.&quot;);</span>
-<span class="nc" id="L238">    		return;</span>
-    	}
-<span class="nc" id="L240">    	StringBuilder text = new StringBuilder(&quot;Room closures:&quot;);</span>
-<span class="nc bnc" id="L241" title="All 2 branches missed.">    	for (Room room : app.rooms().getAll()) {</span>
-<span class="nc" id="L242">    		List&lt;RoomClosure&gt; closures = app.closures().forRoom(room.getID());</span>
-<span class="nc bnc" id="L243" title="All 2 branches missed.">    		if (closures.isEmpty())</span>
-<span class="nc" id="L244">    			continue;</span>
-<span class="nc" id="L245">    		text.append(&quot;\n&quot;).append(room.getName()).append(&quot;:&quot;);</span>
-<span class="nc" id="L246">    		closures.forEach(c -&gt; text.append(&quot;\n  closed &quot;).append(c.interval()));</span>
-<span class="nc" id="L247">    		text.append(&quot;\n  closed overall: &quot;).append(app.closures().closedBlocks(room.getID()).stream()</span>
-<span class="nc" id="L248">    				.map(TimeInterval::toString).collect(Collectors.joining(&quot;, &quot;)));</span>
-<span class="nc" id="L249">    	}</span>
-<span class="nc" id="L250">    	ConsoleUtil.waitForInput(text.toString());</span>
-<span class="nc" id="L251">    }</span>
-
-    /**
-     * Closes a room for a date and time, then lists the events that now need replanning (FR-09)
-     */
-    private void addClosure() {
-<span class="nc" id="L257">    	Room room = new RoomSearchMenu(app.rooms().getAll()).search(&quot;Search for the room to close: &quot;, &quot;Invalid room choice&quot;);</span>
-<span class="nc bnc" id="L258" title="All 2 branches missed.">    	if (room == null)</span>
-<span class="nc" id="L259">    		return;</span>
-    	try {
-<span class="nc" id="L261">    		app.addClosure(room.getID(), readInterval());</span>
-<span class="nc" id="L262">    		List&lt;Event&gt; flagged = app.flaggedEvents();</span>
-<span class="nc bnc" id="L263" title="All 2 branches missed.">            ConsoleUtil.waitForInput(&quot;Closure added.&quot; + (flagged.isEmpty() ? &quot; No events need replanning.&quot; : &quot;\n&quot; + describeFlagged(flagged) + &quot;\nUse \&quot;Show events that need replanning\&quot; in this menu (or Manage Events &gt; Replan) to move them.&quot;));</span>
-<span class="nc" id="L264">    	} catch (IllegalArgumentException e) {</span>
-    		// Duplicate closure or an invalid time
-<span class="nc" id="L266">    		ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L267">    	}</span>
-<span class="nc" id="L268">    }</span>
-
-    /**
-     * Removes one of the closures, picked from a list (FR-09)
-     */
-    private void removeClosure() {
-<span class="nc" id="L274">    	List&lt;RoomClosure&gt; all = app.closures().getAll();</span>
-<span class="nc bnc" id="L275" title="All 2 branches missed.">    	if (all.isEmpty()) {</span>
-<span class="nc" id="L276">    		ConsoleUtil.waitForInput(&quot;No rooms are closed.&quot;);</span>
-<span class="nc" id="L277">    		return;</span>
-    	}
-<span class="nc" id="L279">    	String[] choices = all.stream()</span>
-<span class="nc" id="L280">    			.map(c -&gt; app.rooms().getRoom(c.roomId()).map(Room::getName).orElse(&quot;room &quot; + c.roomId()) + &quot; closed &quot; + c.interval())</span>
-<span class="nc" id="L281">    			.toArray(String[]::new);</span>
-<span class="nc" id="L282">    	int choice = ConsoleUtil.readChoice(&quot;Which closure do you want to remove?&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
-<span class="nc bnc" id="L283" title="All 2 branches missed.">    	if (choice == -1)</span>
-<span class="nc" id="L284">    		return;</span>
-<span class="nc" id="L285">    	RoomClosure picked = all.get(choice);</span>
-    	try {
-<span class="nc" id="L287">    		app.removeClosure(picked.roomId(), picked.interval());</span>
-<span class="nc" id="L288">    		List&lt;Event&gt; flagged = app.flaggedEvents();</span>
-<span class="nc bnc" id="L289" title="All 2 branches missed.">    		ConsoleUtil.waitForInput(&quot;Closure removed.&quot; + (flagged.isEmpty() ? &quot; No events need replanning.&quot; : &quot;\n&quot; + describeFlagged(flagged)));</span>
-<span class="nc" id="L290">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L291">    		ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L292">    	}</span>
-<span class="nc" id="L293">    }</span>
-
-    /**
-     * Shows every SCHEDULED event whose room is closed during it (FR-09)
-     */
-    private void showFlaggedEvents() {
-<span class="nc" id="L299">        List&lt;Event&gt; flagged = app.flaggedEvents();</span>
-<span class="nc bnc" id="L300" title="All 2 branches missed.">        if (flagged.isEmpty()) {</span>
-<span class="nc" id="L301">            ConsoleUtil.waitForInput(&quot;No events need replanning.&quot;);</span>
-<span class="nc" id="L302">            return;</span>
-        }
-<span class="nc" id="L304">        System.out.println(describeFlagged(flagged));</span>
-<span class="nc" id="L305">        String[] choices = flagged.stream().map(e -&gt; e.toString()).toArray(String[]::new);</span>
-<span class="nc" id="L306">        int choice = ConsoleUtil.readChoice(&quot;Choose an event to replan:&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
-<span class="nc bnc" id="L307" title="All 2 branches missed.">        if (choice != -1)</span>
-<span class="nc" id="L308">            replanEvent(flagged.get(choice));</span>
-<span class="nc" id="L309">    }</span>
-
-    /**
-     * @param flagged the events with the NEEDS_REPLAN flag
-     * @return one line per event
-     */
-    private String describeFlagged(List&lt;Event&gt; flagged) {
-<span class="nc" id="L316">    	StringBuilder text = new StringBuilder(&quot;Events that need replanning (NEEDS_REPLAN):&quot;);</span>
-<span class="nc bnc" id="L317" title="All 2 branches missed.">    	for (Event event : flagged)</span>
-<span class="nc" id="L318">    		text.append(&quot;\n &quot;).append(event.getScheduled().orElseThrow()).append(&quot; | &quot;).append(event)</span>
-<span class="nc" id="L319">    			.append(&quot; | room &quot;).append(event.getRoom().map(Room::getName).orElse(&quot;?&quot;));</span>
-<span class="nc" id="L320">    	return text.toString();</span>
-    }
+<span class="nc" id="L210">    	}</span>
+<span class="nc" id="L211">    }</span>
     
     /**
      * Shows a list of rooms, or says none match
      * @param rooms, the rooms to show
      */
     private void showRooms(List&lt;Room&gt; rooms) {
-<span class="nc bnc" id="L328" title="All 2 branches missed.">    	if (rooms.isEmpty()) {</span>
-<span class="nc" id="L329">    		ConsoleUtil.waitForInput(&quot;No rooms match.&quot;);</span>
-<span class="nc" id="L330">    		return;</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">    	if (rooms.isEmpty()) {</span>
+<span class="nc" id="L219">    		ConsoleUtil.waitForInput(&quot;No rooms match.&quot;);</span>
+<span class="nc" id="L220">    		return;</span>
     	}
-<span class="nc" id="L332">    	ConsoleUtil.waitForInput(rooms.stream().map(Room::toString).collect(Collectors.joining(&quot;\n&quot;)));</span>
-<span class="nc" id="L333">    }</span>
+<span class="nc" id="L222">    	ConsoleUtil.waitForInput(rooms.stream().map(Room::toString).collect(Collectors.joining(&quot;\n&quot;)));</span>
+<span class="nc" id="L223">    }</span>
     
     /**
      * Asks yes/no for every room feature
@@ -338,13 +228,13 @@ public class CampusPlanUI {
      * @return the features user agreed to
      */
     private Set&lt;RoomFeature&gt; chooseFeatures(String s) {
-<span class="nc" id="L341">    	Set&lt;RoomFeature&gt; chosen = EnumSet.noneOf(RoomFeature.class);</span>
+<span class="nc" id="L231">    	Set&lt;RoomFeature&gt; chosen = EnumSet.noneOf(RoomFeature.class);</span>
     	
-<span class="nc bnc" id="L343" title="All 2 branches missed.">    	for (RoomFeature feature : RoomFeature.values()) {</span>
-<span class="nc bnc" id="L344" title="All 2 branches missed.">    		if (ConsoleUtil.getConfirmation(s + &quot; &quot; + feature + &quot;? (yes/no): &quot;))</span>
-<span class="nc" id="L345">    			chosen.add(feature);</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">    	for (RoomFeature feature : RoomFeature.values()) {</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">    		if (ConsoleUtil.getConfirmation(s + &quot; &quot; + feature + &quot;? (yes/no): &quot;))</span>
+<span class="nc" id="L235">    			chosen.add(feature);</span>
     	}
-<span class="nc" id="L347">    	return chosen;</span>
+<span class="nc" id="L237">    	return chosen;</span>
     }
     
     //--------------------------------------------EVENTS MENU--------------------------------------------------
@@ -355,8 +245,8 @@ public class CampusPlanUI {
      */
     private void eventMenu() {
     	for (;;) {
-<span class="nc" id="L358">    		System.out.println(&quot;Welcome to the event menu.&quot;);</span>
-<span class="nc" id="L359">    		int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
+<span class="nc" id="L248">    		System.out.println(&quot;Welcome to the event menu.&quot;);</span>
+<span class="nc" id="L249">    		int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
     				&quot;View event details&quot;,
     				&quot;List events by date&quot;,
     				&quot;Create draft event&quot;,
@@ -365,271 +255,265 @@ public class CampusPlanUI {
     				&quot;Cancel event&quot;,
     				&quot;Export event roster (CSV)&quot;,
     				&quot;Record attendance response&quot;,
-    				&quot;Suggest rooms and times (top 5)&quot;,
-                    &quot;Replan a scheduled event&quot;
+    				&quot;Suggest rooms and times (top 5)&quot;
     			});
-<span class="nc bnc" id="L371" title="All 2 branches missed.">    		if (userChoice == -1)</span>
-<span class="nc" id="L372">    			break;</span>
-<span class="nc bnc" id="L373" title="All 11 branches missed.">    		switch (userChoice) {</span>
+<span class="nc bnc" id="L260" title="All 2 branches missed.">    		if (userChoice == -1)</span>
+<span class="nc" id="L261">    			break;</span>
+<span class="nc bnc" id="L262" title="All 10 branches missed.">    		switch (userChoice) {</span>
     			case 0:
-<span class="nc" id="L375">    				Event event = chooseEvent();</span>
-<span class="nc bnc" id="L376" title="All 2 branches missed.">    				if (event != null)</span>
-<span class="nc" id="L377">    					ConsoleUtil.waitForInput(describe(event));</span>
+<span class="nc" id="L264">    				Event event = chooseEvent();</span>
+<span class="nc bnc" id="L265" title="All 2 branches missed.">    				if (event != null)</span>
+<span class="nc" id="L266">    					ConsoleUtil.waitForInput(describe(event));</span>
     				break;
     			case 1:
-<span class="nc" id="L380">    				listEvents();</span>
-<span class="nc" id="L381">    				break;</span>
+<span class="nc" id="L269">    				listEvents();</span>
+<span class="nc" id="L270">    				break;</span>
     			case 2:
-<span class="nc" id="L383">    				createDraft();</span>
-<span class="nc" id="L384">    				break;</span>
+<span class="nc" id="L272">    				createDraft();</span>
+<span class="nc" id="L273">    				break;</span>
     			case 3:
-<span class="nc" id="L386">    				editDraft();</span>
-<span class="nc" id="L387">    				break;</span>
+<span class="nc" id="L275">    				editDraft();</span>
+<span class="nc" id="L276">    				break;</span>
     			case 4:
-<span class="nc" id="L389">    				confirmEvent();</span>
-<span class="nc" id="L390">    				break;</span>
+<span class="nc" id="L278">    				confirmEvent();</span>
+<span class="nc" id="L279">    				break;</span>
     			case 5:
-<span class="nc" id="L392">    				cancelEvent();</span>
-<span class="nc" id="L393">    				break;</span>
+<span class="nc" id="L281">    				cancelEvent();</span>
+<span class="nc" id="L282">    				break;</span>
     			case 6:
-<span class="nc" id="L395">    				exportRoster();</span>
-<span class="nc" id="L396">    				break;</span>
+<span class="nc" id="L284">    				exportRoster();</span>
+<span class="nc" id="L285">    				break;</span>
     			case 7:
-<span class="nc" id="L398">    				recordResponse();</span>
-<span class="nc" id="L399">    				break;</span>
+<span class="nc" id="L287">    				recordResponse();</span>
+<span class="nc" id="L288">    				break;</span>
     			case 8:
-<span class="nc" id="L401">    				suggestRoomsAndTimes();</span>
-<span class="nc" id="L402">    				break;</span>
-                case 9:
-<span class="nc" id="L404">                    replanChosenEvent();</span>
-<span class="nc" id="L405">                    break;</span>
+<span class="nc" id="L290">    				suggestRoomsAndTimes();</span>
+<span class="nc" id="L291">    				break;</span>
     			default:
     				break;
     		}
-<span class="nc" id="L409">    	}</span>
-<span class="nc" id="L410">    }</span>
+<span class="nc" id="L295">    	}</span>
+<span class="nc" id="L296">    }</span>
 
     /**
      * Lists events by date, optionally only one status and/or one date (FR-07)
      */
     private void listEvents() {
-<span class="nc" id="L416">    	EventStatus[] statuses = EventStatus.values();</span>
-<span class="nc" id="L417">    	String[] choices = new String[statuses.length + 1];</span>
-<span class="nc" id="L418">    	choices[0] = &quot;All statuses&quot;;</span>
-<span class="nc bnc" id="L419" title="All 2 branches missed.">    	for (int i = 0; i &lt; statuses.length; i++)</span>
-<span class="nc" id="L420">    		choices[i + 1] = statuses[i] + &quot; only&quot;;</span>
+<span class="nc" id="L302">    	EventStatus[] statuses = EventStatus.values();</span>
+<span class="nc" id="L303">    	String[] choices = new String[statuses.length + 1];</span>
+<span class="nc" id="L304">    	choices[0] = &quot;All statuses&quot;;</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">    	for (int i = 0; i &lt; statuses.length; i++)</span>
+<span class="nc" id="L306">    		choices[i + 1] = statuses[i] + &quot; only&quot;;</span>
 
-<span class="nc" id="L422">    	int choice = ConsoleUtil.readChoice(&quot;Which events do you want to list?&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
-<span class="nc bnc" id="L423" title="All 2 branches missed.">    	if (choice == -1)</span>
-<span class="nc" id="L424">    		return;</span>
-<span class="nc bnc" id="L425" title="All 2 branches missed.">    	EventStatus status = choice == 0 ? null : statuses[choice - 1];</span>
+<span class="nc" id="L308">    	int choice = ConsoleUtil.readChoice(&quot;Which events do you want to list?&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
+<span class="nc bnc" id="L309" title="All 2 branches missed.">    	if (choice == -1)</span>
+<span class="nc" id="L310">    		return;</span>
+<span class="nc bnc" id="L311" title="All 2 branches missed.">    	EventStatus status = choice == 0 ? null : statuses[choice - 1];</span>
 
-<span class="nc" id="L427">    	LocalDate date = null;</span>
-<span class="nc bnc" id="L428" title="All 2 branches missed.">    	if (ConsoleUtil.getConfirmation(&quot;Only show events on one date? (yes/no)&quot;))</span>
-<span class="nc" id="L429">    		date = readDate(&quot;Date&quot;);</span>
+<span class="nc" id="L313">    	LocalDate date = null;</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">    	if (ConsoleUtil.getConfirmation(&quot;Only show events on one date? (yes/no)&quot;))</span>
+<span class="nc" id="L315">    		date = readDate(&quot;Date&quot;);</span>
 
-<span class="nc bnc" id="L431" title="All 4 branches missed.">    	String filters = (status == null ? &quot;&quot; : &quot; &quot; + status + &quot; only&quot;) + (date == null ? &quot;&quot; : &quot; on &quot; + date);</span>
-<span class="nc" id="L432">    	List&lt;Event&gt; listed = app.listEvents(status, date);</span>
-<span class="nc bnc" id="L433" title="All 2 branches missed.">    	if (listed.isEmpty()) {</span>
-<span class="nc bnc" id="L434" title="All 2 branches missed.">    		ConsoleUtil.waitForInput(&quot;No events found&quot; + (filters.isEmpty() ? &quot;&quot; : &quot; (&quot; + filters.trim() + &quot;)&quot;) + &quot;.&quot;);</span>
-<span class="nc" id="L435">    		return;</span>
+<span class="nc bnc" id="L317" title="All 4 branches missed.">    	String filters = (status == null ? &quot;&quot; : &quot; &quot; + status + &quot; only&quot;) + (date == null ? &quot;&quot; : &quot; on &quot; + date);</span>
+<span class="nc" id="L318">    	List&lt;Event&gt; listed = app.listEvents(status, date);</span>
+<span class="nc bnc" id="L319" title="All 2 branches missed.">    	if (listed.isEmpty()) {</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">    		ConsoleUtil.waitForInput(&quot;No events found&quot; + (filters.isEmpty() ? &quot;&quot; : &quot; (&quot; + filters.trim() + &quot;)&quot;) + &quot;.&quot;);</span>
+<span class="nc" id="L321">    		return;</span>
     	}
-<span class="nc bnc" id="L437" title="All 2 branches missed.">    	StringBuilder text = new StringBuilder(&quot;Events by date&quot; + (filters.isEmpty() ? &quot;&quot; : &quot; (&quot; + filters.trim() + &quot;)&quot;) + &quot;:&quot;);</span>
-<span class="nc bnc" id="L438" title="All 2 branches missed.">    	for (Event event : listed) {</span>
-<span class="nc" id="L439">    		String when = event.getScheduled()</span>
-<span class="nc" id="L440">    				.map(slot -&gt; slot.date() + &quot; &quot; + slot.start() + &quot;-&quot; + slot.end())</span>
-<span class="nc" id="L441">    				.orElse(&quot;window &quot; + event.getPlan().windowStart() + &quot; to &quot; + event.getPlan().windowEnd());</span>
-<span class="nc" id="L442">    		text.append(&quot;\n &quot;).append(when).append(&quot; | &quot;).append(event);</span>
-<span class="nc bnc" id="L443" title="All 2 branches missed.">    		if (app.needsReplan(event.getID()))</span>
-<span class="nc" id="L444">    			text.append(&quot; | NEEDS_REPLAN&quot;);</span>
-<span class="nc" id="L445">    	}</span>
-<span class="nc" id="L446">    	ConsoleUtil.waitForInput(text.toString());</span>
-<span class="nc" id="L447">    }</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">    	StringBuilder text = new StringBuilder(&quot;Events by date&quot; + (filters.isEmpty() ? &quot;&quot; : &quot; (&quot; + filters.trim() + &quot;)&quot;) + &quot;:&quot;);</span>
+<span class="nc bnc" id="L324" title="All 2 branches missed.">    	for (Event event : listed) {</span>
+<span class="nc" id="L325">    		String when = event.getScheduled()</span>
+<span class="nc" id="L326">    				.map(slot -&gt; slot.date() + &quot; &quot; + slot.start() + &quot;-&quot; + slot.end())</span>
+<span class="nc" id="L327">    				.orElse(&quot;window &quot; + event.getPlan().windowStart() + &quot; to &quot; + event.getPlan().windowEnd());</span>
+<span class="nc" id="L328">    		text.append(&quot;\n &quot;).append(when).append(&quot; | &quot;).append(event);</span>
+<span class="nc" id="L329">    	}</span>
+<span class="nc" id="L330">    	ConsoleUtil.waitForInput(text.toString());</span>
+<span class="nc" id="L331">    }</span>
 
     /**
      * Exports the roster of one event to a CSV file (FR-07)
      */
     private void exportRoster() {
-<span class="nc" id="L453">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L454" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L455">    		return;</span>
+<span class="nc" id="L337">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L338" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L339">    		return;</span>
 
-<span class="nc" id="L457">    	String defaultName = &quot;roster-event-&quot; + event.getID() + &quot;.csv&quot;;</span>
-<span class="nc" id="L458">    	String fileName = ConsoleUtil.readString(&quot;File to save to (leave blank for &quot; + defaultName + &quot;): &quot;, &quot;Invalid file name.&quot;, null, true).trim();</span>
-<span class="nc bnc" id="L459" title="All 2 branches missed.">    	if (fileName.isEmpty())</span>
-<span class="nc" id="L460">    		fileName = defaultName;</span>
+<span class="nc" id="L341">    	String defaultName = &quot;roster-event-&quot; + event.getID() + &quot;.csv&quot;;</span>
+<span class="nc" id="L342">    	String fileName = ConsoleUtil.readString(&quot;File to save to (leave blank for &quot; + defaultName + &quot;): &quot;, &quot;Invalid file name.&quot;, null, true).trim();</span>
+<span class="nc bnc" id="L343" title="All 2 branches missed.">    	if (fileName.isEmpty())</span>
+<span class="nc" id="L344">    		fileName = defaultName;</span>
 
     	try {
-<span class="nc" id="L463">    		Path file = Path.of(fileName);</span>
-<span class="nc bnc" id="L464" title="All 4 branches missed.">    		if (Files.exists(file) &amp;&amp; !ConsoleUtil.getConfirmation(file.toAbsolutePath() + &quot; already exists. Replace it? (yes/no)&quot;)) {</span>
-<span class="nc" id="L465">    			ConsoleUtil.waitForInput(&quot;Export cancelled, nothing was written.&quot;);</span>
-<span class="nc" id="L466">    			return;</span>
+<span class="nc" id="L347">    		Path file = Path.of(fileName);</span>
+<span class="nc bnc" id="L348" title="All 4 branches missed.">    		if (Files.exists(file) &amp;&amp; !ConsoleUtil.getConfirmation(file.toAbsolutePath() + &quot; already exists. Replace it? (yes/no)&quot;)) {</span>
+<span class="nc" id="L349">    			ConsoleUtil.waitForInput(&quot;Export cancelled, nothing was written.&quot;);</span>
+<span class="nc" id="L350">    			return;</span>
     		}
-<span class="nc" id="L468">    		Path written = app.exportRoster(event.getID(), file);</span>
-<span class="nc" id="L469">    		ConsoleUtil.waitForInput(&quot;Roster exported to &quot; + written);</span>
-<span class="nc" id="L470">    	} catch (InvalidPathException e) {</span>
-<span class="nc" id="L471">    		ConsoleUtil.waitForInput(&quot;That is not a valid file name: &quot; + e.getMessage());</span>
-<span class="nc" id="L472">    	} catch (IllegalArgumentException | IOException e) {</span>
-<span class="nc" id="L473">    		ConsoleUtil.waitForInput(&quot;The roster was not exported: &quot; + e.getMessage());</span>
-<span class="nc" id="L474">    	}</span>
-<span class="nc" id="L475">    }</span>
+<span class="nc" id="L352">    		Path written = app.exportRoster(event.getID(), file);</span>
+<span class="nc" id="L353">    		ConsoleUtil.waitForInput(&quot;Roster exported to &quot; + written);</span>
+<span class="nc" id="L354">    	} catch (InvalidPathException e) {</span>
+<span class="nc" id="L355">    		ConsoleUtil.waitForInput(&quot;That is not a valid file name: &quot; + e.getMessage());</span>
+<span class="nc" id="L356">    	} catch (IllegalArgumentException | IOException e) {</span>
+<span class="nc" id="L357">    		ConsoleUtil.waitForInput(&quot;The roster was not exported: &quot; + e.getMessage());</span>
+<span class="nc" id="L358">    	}</span>
+<span class="nc" id="L359">    }</span>
     
     /**
      * Records one invitee's response to an event (FR-06). AttendanceService enforces the rules (invitees only,
      * ACCEPTED only on a scheduled event, available for the whole time, no clash), and a refusal changes nothing.
      */
     private void recordResponse() {
-<span class="nc" id="L482">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L483" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L484">    		return;</span>
-<span class="nc" id="L485">    	ConsoleUtil.waitForInput(describe(event));</span>
-<span class="nc" id="L486">    	Student student = chooseStudent(&quot;Search for the invitee who is responding: &quot;);</span>
-<span class="nc bnc" id="L487" title="All 2 branches missed.">    	if (student == null)</span>
-<span class="nc" id="L488">    		return;</span>
-<span class="nc" id="L489">    	int choice = ConsoleUtil.readChoice(&quot;Response from &quot; + student.getName() + &quot;:&quot;, &quot;Invalid choice, try again&quot;,</span>
+<span class="nc" id="L366">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L368">    		return;</span>
+<span class="nc" id="L369">    	ConsoleUtil.waitForInput(describe(event));</span>
+<span class="nc" id="L370">    	Student student = chooseStudent(&quot;Search for the invitee who is responding: &quot;);</span>
+<span class="nc bnc" id="L371" title="All 2 branches missed.">    	if (student == null)</span>
+<span class="nc" id="L372">    		return;</span>
+<span class="nc" id="L373">    	int choice = ConsoleUtil.readChoice(&quot;Response from &quot; + student.getName() + &quot;:&quot;, &quot;Invalid choice, try again&quot;,</span>
     			new String[] { &quot;Accept&quot;, &quot;Decline&quot;, &quot;Back to pending&quot; });
-<span class="nc bnc" id="L491" title="All 2 branches missed.">    	if (choice == -1)</span>
-<span class="nc" id="L492">    		return;</span>
-<span class="nc bnc" id="L493" title="All 3 branches missed.">    	Response response = switch (choice) {</span>
-<span class="nc" id="L494">    		case 0 -&gt; Response.ACCEPTED;</span>
-<span class="nc" id="L495">    		case 1 -&gt; Response.DECLINED;</span>
-<span class="nc" id="L496">    		default -&gt; Response.PENDING;</span>
-<span class="nc" id="L497">    	};</span>
+<span class="nc bnc" id="L375" title="All 2 branches missed.">    	if (choice == -1)</span>
+<span class="nc" id="L376">    		return;</span>
+<span class="nc bnc" id="L377" title="All 3 branches missed.">    	Response response = switch (choice) {</span>
+<span class="nc" id="L378">    		case 0 -&gt; Response.ACCEPTED;</span>
+<span class="nc" id="L379">    		case 1 -&gt; Response.DECLINED;</span>
+<span class="nc" id="L380">    		default -&gt; Response.PENDING;</span>
+    	};
     	try {
-<span class="nc" id="L499">    		boolean changed = app.recordResponse(event.getID(), student.getID(), response);</span>
-<span class="nc bnc" id="L500" title="All 2 branches missed.">    		ConsoleUtil.waitForInput(changed</span>
-<span class="nc" id="L501">    				? &quot;Recorded: &quot; + student.getName() + &quot; - &quot; + response</span>
-<span class="nc" id="L502">    				: student.getName() + &quot; already had that response, nothing changed.&quot;);</span>
-<span class="nc" id="L503">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L504">    		ConsoleUtil.waitForInput(&quot;Response not recorded: &quot; + e.getMessage());</span>
-<span class="nc" id="L505">    	}</span>
-<span class="nc" id="L506">    }</span>
+<span class="nc" id="L383">    		boolean changed = app.recordResponse(event.getID(), student.getID(), response);</span>
+<span class="nc bnc" id="L384" title="All 2 branches missed.">    		ConsoleUtil.waitForInput(changed</span>
+<span class="nc" id="L385">    				? &quot;Recorded: &quot; + student.getName() + &quot; - &quot; + response</span>
+<span class="nc" id="L386">    				: student.getName() + &quot; already had that response, nothing changed.&quot;);</span>
+<span class="nc" id="L387">    	} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L388">    		ConsoleUtil.waitForInput(&quot;Response not recorded: &quot; + e.getMessage());</span>
+<span class="nc" id="L389">    	}</span>
+<span class="nc" id="L390">    }</span>
     
     /**
      * Lets user search for an event and pick
      * @return event or null if exited
      */
     private Event chooseEvent() {
-<span class="nc" id="L513">    	return new EventSearchMenu(app.events().getAll()).search(&quot;Search events by title or ID: &quot;, &quot;Invalid event choice&quot;);</span>
+<span class="nc" id="L397">    	return new EventSearchMenu(app.events().getAll()).search(&quot;Search events by title or ID: &quot;, &quot;Invalid event choice&quot;);</span>
     }
     
     /**
      * Creates a new draft event from user input
      */
     private void createDraft() {
-<span class="nc" id="L520">    	EventDraft plan = readPlan();</span>
-<span class="nc bnc" id="L521" title="All 2 branches missed.">    	if (plan == null)</span>
-<span class="nc" id="L522">    		return;</span>
+<span class="nc" id="L404">    	EventDraft plan = readPlan();</span>
+<span class="nc bnc" id="L405" title="All 2 branches missed.">    	if (plan == null)</span>
+<span class="nc" id="L406">    		return;</span>
     	try {
-<span class="nc" id="L524">    		Event event = app.createDraft(plan);</span>
-<span class="nc" id="L525">    		ConsoleUtil.waitForInput(&quot;Created draft event: \n&quot; + event);</span>
-<span class="nc" id="L526">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L527">    		ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L528">    	}</span>
-<span class="nc" id="L529">    }</span>
+<span class="nc" id="L408">    		Event event = app.createDraft(plan);</span>
+<span class="nc" id="L409">    		ConsoleUtil.waitForInput(&quot;Created draft event: \n&quot; + event);</span>
+<span class="nc" id="L410">    	} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L411">    		ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L412">    	}</span>
+<span class="nc" id="L413">    }</span>
     
     /**
      * Replaces the plan of existing draft with newly entered values
      */
     private void editDraft() {
-<span class="nc" id="L535">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L536" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L537">    		return;</span>
-<span class="nc bnc" id="L538" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
-<span class="nc" id="L539">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be edited, but this event is &quot; + event.getStatus());</span>
-<span class="nc" id="L540">    		return;</span>
+<span class="nc" id="L419">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L420" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L421">    		return;</span>
+<span class="nc bnc" id="L422" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
+<span class="nc" id="L423">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be edited, but this event is &quot; + event.getStatus());</span>
+<span class="nc" id="L424">    		return;</span>
     	}
     	
-<span class="nc" id="L543">    	System.out.println(&quot;Enter the new details. Responses will be reset to PENDING.&quot;);</span>
-<span class="nc" id="L544">    	EventDraft plan = readPlan();</span>
+<span class="nc" id="L427">    	System.out.println(&quot;Enter the new details. Responses will be reset to PENDING.&quot;);</span>
+<span class="nc" id="L428">    	EventDraft plan = readPlan();</span>
     	
-<span class="nc bnc" id="L546" title="All 2 branches missed.">    	if (plan == null)</span>
-<span class="nc" id="L547">    		return;</span>
+<span class="nc bnc" id="L430" title="All 2 branches missed.">    	if (plan == null)</span>
+<span class="nc" id="L431">    		return;</span>
     	try {
-<span class="nc" id="L549">    		app.editDraft(event.getID(), plan);</span>
-<span class="nc" id="L550">    		ConsoleUtil.waitForInput(&quot;Updated draft event:\n&quot; + event);</span>
-<span class="nc" id="L551">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L552">    		ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L553">    	}</span>
-<span class="nc" id="L554">    }</span>
+<span class="nc" id="L433">    		app.editDraft(event.getID(), plan);</span>
+<span class="nc" id="L434">    		ConsoleUtil.waitForInput(&quot;Updated draft event:\n&quot; + event);</span>
+<span class="nc" id="L435">    	} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L436">    		ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L437">    	}</span>
+<span class="nc" id="L438">    }</span>
     
     /**
      * Confirms a room and time for a draft event. All rules are checked by the app, not here.
      * When FR-04 suggestions exist, the room/date/time questions can be replaced by picking a suggestion.
      */
     private void confirmEvent() {
-<span class="nc" id="L561">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L562" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L563">    		return;</span>
-<span class="nc bnc" id="L564" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
-<span class="nc" id="L565">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be confirmed, but this event is &quot; + event.getStatus());</span>
-<span class="nc" id="L566">    		return;</span>
+<span class="nc" id="L445">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L446" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L447">    		return;</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
+<span class="nc" id="L449">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be confirmed, but this event is &quot; + event.getStatus());</span>
+<span class="nc" id="L450">    		return;</span>
     	}
-<span class="nc" id="L568">    	System.out.println(describe(event));</span>
-<span class="nc" id="L569">    	Room room = new RoomSearchMenu(app.rooms().getAll()).search(&quot;Search for the room: &quot;, &quot;Invalid room choice&quot;);</span>
-<span class="nc bnc" id="L570" title="All 2 branches missed.">    	if (room == null)</span>
-<span class="nc" id="L571">    		return;</span>
-<span class="nc" id="L572">    	LocalDate date = readDate(&quot;Date&quot;);</span>
-<span class="nc" id="L573">    	LocalTime start = readTime(&quot;Start time&quot;);</span>
+<span class="nc" id="L452">    	System.out.println(describe(event));</span>
+<span class="nc" id="L453">    	Room room = new RoomSearchMenu(app.rooms().getAll()).search(&quot;Search for the room: &quot;, &quot;Invalid room choice&quot;);</span>
+<span class="nc bnc" id="L454" title="All 2 branches missed.">    	if (room == null)</span>
+<span class="nc" id="L455">    		return;</span>
+<span class="nc" id="L456">    	LocalDate date = readDate(&quot;Date&quot;);</span>
+<span class="nc" id="L457">    	LocalTime start = readTime(&quot;Start time&quot;);</span>
     	TimeInterval slot;
     	try {
-<span class="nc" id="L576">    		slot = new TimeInterval(date, start, start.plusMinutes(event.getPlan().durationMinutes()));</span>
-<span class="nc" id="L577">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L578">    		ConsoleUtil.waitForInput(&quot;That time is not valid: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
-<span class="nc" id="L579">    		return;</span>
-<span class="nc" id="L580">    	}</span>
+<span class="nc" id="L460">    		slot = new TimeInterval(date, start, start.plusMinutes(event.getPlan().durationMinutes()));</span>
+<span class="nc" id="L461">    	} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L462">    		ConsoleUtil.waitForInput(&quot;That time is not valid: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
+<span class="nc" id="L463">    		return;</span>
+<span class="nc" id="L464">    	}</span>
     	try {
-<span class="nc" id="L582">    		app.confirmEvent(event.getID(), room.getID(), slot);</span>
-<span class="nc" id="L583">    		ConsoleUtil.waitForInput(&quot;Event scheduled:\n&quot; + describe(event));</span>
-<span class="nc" id="L584">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L585">    		ConsoleUtil.waitForInput(&quot;The event was not scheduled: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
-<span class="nc" id="L586">    	}</span>
-<span class="nc" id="L587">    }</span>
+<span class="nc" id="L466">    		app.confirmEvent(event.getID(), room.getID(), slot);</span>
+<span class="nc" id="L467">    		ConsoleUtil.waitForInput(&quot;Event scheduled:\n&quot; + describe(event));</span>
+<span class="nc" id="L468">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
+<span class="nc" id="L469">    		ConsoleUtil.waitForInput(&quot;The event was not scheduled: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
+<span class="nc" id="L470">    	}</span>
+<span class="nc" id="L471">    }</span>
 
     // Cancels an event after asking the user to confirm
     private void cancelEvent() {
-<span class="nc" id="L591">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L592" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L593">    		return;</span>
-<span class="nc bnc" id="L594" title="All 2 branches missed.">    	if (event.getStatus() == EventStatus.CANCELLED) {</span>
-<span class="nc" id="L595">    		ConsoleUtil.waitForInput(&quot;This event is already cancelled.&quot;);</span>
-<span class="nc" id="L596">    		return;</span>
+<span class="nc" id="L475">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L476" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L477">    		return;</span>
+<span class="nc bnc" id="L478" title="All 2 branches missed.">    	if (event.getStatus() == EventStatus.CANCELLED) {</span>
+<span class="nc" id="L479">    		ConsoleUtil.waitForInput(&quot;This event is already cancelled.&quot;);</span>
+<span class="nc" id="L480">    		return;</span>
     	}
-<span class="nc" id="L598">    	System.out.println(describe(event));</span>
-<span class="nc bnc" id="L599" title="All 2 branches missed.">    	if (!ConsoleUtil.getConfirmation(&quot;Are you sure you want to cancel this event? It cannot be scheduled again. (yes/no): &quot;)) {</span>
-<span class="nc" id="L600">    		ConsoleUtil.waitForInput(&quot;The event was not cancelled. Nothing was changed.&quot;);</span>
-<span class="nc" id="L601">    		return;</span>
+<span class="nc" id="L482">    	System.out.println(describe(event));</span>
+<span class="nc bnc" id="L483" title="All 2 branches missed.">    	if (!ConsoleUtil.getConfirmation(&quot;Are you sure you want to cancel this event? It cannot be scheduled again. (yes/no): &quot;)) {</span>
+<span class="nc" id="L484">    		ConsoleUtil.waitForInput(&quot;The event was not cancelled. Nothing was changed.&quot;);</span>
+<span class="nc" id="L485">    		return;</span>
     	}
     	try {
-<span class="nc" id="L604">    		app.cancelEvent(event.getID());</span>
-<span class="nc" id="L605">    		ConsoleUtil.waitForInput(&quot;Event cancelled. Its room and the invitees' time are free again.&quot;);</span>
-<span class="nc" id="L606">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L607">    		ConsoleUtil.waitForInput(&quot;The event was not cancelled: &quot; + e.getMessage());</span>
-<span class="nc" id="L608">    	}</span>
-<span class="nc" id="L609">    }</span>
+<span class="nc" id="L488">    		app.cancelEvent(event.getID());</span>
+<span class="nc" id="L489">    		ConsoleUtil.waitForInput(&quot;Event cancelled. Its room and the invitees' time are free again.&quot;);</span>
+<span class="nc" id="L490">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
+<span class="nc" id="L491">    		ConsoleUtil.waitForInput(&quot;The event was not cancelled: &quot; + e.getMessage());</span>
+<span class="nc" id="L492">    	}</span>
+<span class="nc" id="L493">    }</span>
 
     /**
      * Reads every planning field for user, doesn't do any validation itself
      * @return the plan, or null if user exited/values get rejected
      */
     private EventDraft readPlan() {
-<span class="nc" id="L616">    	String title = ConsoleUtil.readString(&quot;Event title: &quot;, &quot;Invalid title.&quot;, null, true);</span>
-<span class="nc" id="L617">    	List&lt;Integer&gt; invitees = chooseInvitees();</span>
+<span class="nc" id="L500">    	String title = ConsoleUtil.readString(&quot;Event title: &quot;, &quot;Invalid title.&quot;, null, true);</span>
+<span class="nc" id="L501">    	List&lt;Integer&gt; invitees = chooseInvitees();</span>
     	
-<span class="nc bnc" id="L619" title="All 2 branches missed.">    	if (invitees == null)</span>
-<span class="nc" id="L620">    		return null;</span>
+<span class="nc bnc" id="L503" title="All 2 branches missed.">    	if (invitees == null)</span>
+<span class="nc" id="L504">    		return null;</span>
     	
-<span class="nc" id="L622">    	LocalDate windowStart = readDate(&quot;First possible date&quot;);</span>
-<span class="nc" id="L623">    	LocalDate windowEnd = readDate(&quot;Last possible date&quot;);</span>
-<span class="nc" id="L624">    	int duration = ConsoleUtil.readInt(&quot;Duration in minutes, 30-180: &quot;, &quot;Please enter whole number in range (Steps of 30 only).&quot;, 30, 180);</span>
-<span class="nc" id="L625">    	Set&lt;RoomFeature&gt; features = chooseFeatures(&quot;Room must have&quot;);</span>
-<span class="nc" id="L626">    	int minAttendance = ConsoleUtil.readInt(&quot;Minimum atendance (2 to &quot; + invitees.size() + &quot;): &quot;, &quot;Please enter a whole number in that range.&quot;, 2, invitees.size());</span>
+<span class="nc" id="L506">    	LocalDate windowStart = readDate(&quot;First possible date&quot;);</span>
+<span class="nc" id="L507">    	LocalDate windowEnd = readDate(&quot;Last possible date&quot;);</span>
+<span class="nc" id="L508">    	int duration = ConsoleUtil.readInt(&quot;Duration in minutes, 30-180: &quot;, &quot;Please enter whole number in range (Steps of 30 only).&quot;, 30, 180);</span>
+<span class="nc" id="L509">    	Set&lt;RoomFeature&gt; features = chooseFeatures(&quot;Room must have&quot;);</span>
+<span class="nc" id="L510">    	int minAttendance = ConsoleUtil.readInt(&quot;Minimum atendance (2 to &quot; + invitees.size() + &quot;): &quot;, &quot;Please enter a whole number in that range.&quot;, 2, invitees.size());</span>
     	
     	try {
-<span class="nc" id="L629">    		return new EventDraft(title, invitees, windowStart, windowEnd, duration, features, minAttendance);</span>
-<span class="nc" id="L630">    	} catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L631">    		ConsoleUtil.waitForInput(&quot;That event was not created: &quot; + e.getMessage());</span>
-<span class="nc" id="L632">    		return null;</span>
+<span class="nc" id="L513">    		return new EventDraft(title, invitees, windowStart, windowEnd, duration, features, minAttendance);</span>
+<span class="nc" id="L514">    	} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L515">    		ConsoleUtil.waitForInput(&quot;That event was not created: &quot; + e.getMessage());</span>
+<span class="nc" id="L516">    		return null;</span>
     	}
     }
     
@@ -638,32 +522,32 @@ public class CampusPlanUI {
      * @return the invitee IDs, or null if exited with &lt; 2
      */
     private List&lt;Integer&gt; chooseInvitees() {
-<span class="nc" id="L641">    	List&lt;Integer&gt; chosen = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L525">    	List&lt;Integer&gt; chosen = new ArrayList&lt;&gt;();</span>
     	for(;;) {
-<span class="nc" id="L643">    		Student student = chooseStudent(&quot;Search for invitee number &quot; + (chosen.size() + 1) + &quot;: &quot;);</span>
-<span class="nc bnc" id="L644" title="All 2 branches missed.">    		if (student == null) {</span>
+<span class="nc" id="L527">    		Student student = chooseStudent(&quot;Search for invitee number &quot; + (chosen.size() + 1) + &quot;: &quot;);</span>
+<span class="nc bnc" id="L528" title="All 2 branches missed.">    		if (student == null) {</span>
     			//User left search
-<span class="nc bnc" id="L646" title="All 2 branches missed.">    			if (chosen.size() &gt;= 2)</span>
-<span class="nc" id="L647">    				return chosen;</span>
-<span class="nc" id="L648">    			ConsoleUtil.waitForInput(&quot;An event needs at least 2 invitees, so nothing was created.&quot;);</span>
-<span class="nc" id="L649">    			return null;</span>
+<span class="nc bnc" id="L530" title="All 2 branches missed.">    			if (chosen.size() &gt;= 2)</span>
+<span class="nc" id="L531">    				return chosen;</span>
+<span class="nc" id="L532">    			ConsoleUtil.waitForInput(&quot;An event needs at least 2 invitees, so nothing was created.&quot;);</span>
+<span class="nc" id="L533">    			return null;</span>
     		}
     		
-<span class="nc bnc" id="L652" title="All 2 branches missed.">    		if (chosen.contains(student.getID())) {</span>
-<span class="nc" id="L653">    			ConsoleUtil.waitForInput(student.getName() + &quot; is already invited!&quot;);</span>
-<span class="nc" id="L654">    			continue;</span>
+<span class="nc bnc" id="L536" title="All 2 branches missed.">    		if (chosen.contains(student.getID())) {</span>
+<span class="nc" id="L537">    			ConsoleUtil.waitForInput(student.getName() + &quot; is already invited!&quot;);</span>
+<span class="nc" id="L538">    			continue;</span>
     		}
     		
-<span class="nc" id="L657">    		chosen.add(student.getID());</span>
-<span class="nc" id="L658">    		System.out.println(&quot;Invited so far: &quot; + chosen.stream()</span>
-<span class="nc" id="L659">    					.map(id -&gt; app.students().getStudent(id.intValue()).getName())</span>
-<span class="nc" id="L660">    					.collect(Collectors.joining(&quot;, &quot;)));</span>
+<span class="nc" id="L541">    		chosen.add(student.getID());</span>
+<span class="nc" id="L542">    		System.out.println(&quot;Invited so far: &quot; + chosen.stream()</span>
+<span class="nc" id="L543">    					.map(id -&gt; app.students().getStudent(id.intValue()).getName())</span>
+<span class="nc" id="L544">    					.collect(Collectors.joining(&quot;, &quot;)));</span>
     		//Project maximum
-<span class="nc bnc" id="L662" title="All 2 branches missed.">    		if (chosen.size() == 20)</span>
-<span class="nc" id="L663">    			return chosen;</span>
-<span class="nc bnc" id="L664" title="All 4 branches missed.">    		if (chosen.size() &gt;= 2 &amp;&amp; !ConsoleUtil.getConfirmation(&quot;Add another invitee? (yes/no): &quot;))</span>
-<span class="nc" id="L665">    			return chosen;</span>
-<span class="nc" id="L666">    	}</span>
+<span class="nc bnc" id="L546" title="All 2 branches missed.">    		if (chosen.size() == 20)</span>
+<span class="nc" id="L547">    			return chosen;</span>
+<span class="nc bnc" id="L548" title="All 4 branches missed.">    		if (chosen.size() &gt;= 2 &amp;&amp; !ConsoleUtil.getConfirmation(&quot;Add another invitee? (yes/no): &quot;))</span>
+<span class="nc" id="L549">    			return chosen;</span>
+<span class="nc" id="L550">    	}</span>
     }
     
     /**
@@ -672,210 +556,113 @@ public class CampusPlanUI {
      * @return the description
      */
     private String describe(Event event) {
-<span class="nc" id="L675">    	EventDraft plan = event.getPlan();</span>
-<span class="nc" id="L676">    	StringBuilder text = new StringBuilder();</span>
-<span class="nc" id="L677">    	text.append(event).append('\n');</span>
+<span class="nc" id="L559">    	EventDraft plan = event.getPlan();</span>
+<span class="nc" id="L560">    	StringBuilder text = new StringBuilder();</span>
+<span class="nc" id="L561">    	text.append(event).append('\n');</span>
     	
-<span class="nc" id="L679">    	text.append(&quot;Window: &quot;).append(plan.windowStart()).append(&quot; to &quot;).append(plan.windowEnd()).append('\n');</span>
-<span class="nc" id="L680">    	text.append(&quot;Duration: &quot;).append(plan.durationMinutes()).append(&quot; minutes\n&quot;);</span>
-<span class="nc bnc" id="L681" title="All 2 branches missed.">    	text.append(&quot;Required Features: &quot;).append(plan.requiredFeatures().isEmpty() ? &quot;none&quot; : plan.requiredFeatures()).append('\n');</span>
-<span class="nc" id="L682">    	text.append(&quot;Minimum attendance: &quot;).append(plan.minAttendance()).append('\n');</span>
+<span class="nc" id="L563">    	text.append(&quot;Window: &quot;).append(plan.windowStart()).append(&quot; to &quot;).append(plan.windowEnd()).append('\n');</span>
+<span class="nc" id="L564">    	text.append(&quot;Duration: &quot;).append(plan.durationMinutes()).append(&quot; minutes\n&quot;);</span>
+<span class="nc bnc" id="L565" title="All 2 branches missed.">    	text.append(&quot;Required Features: &quot;).append(plan.requiredFeatures().isEmpty() ? &quot;none&quot; : plan.requiredFeatures()).append('\n');</span>
+<span class="nc" id="L566">    	text.append(&quot;Minimum attendance: &quot;).append(plan.minAttendance()).append('\n');</span>
     	
-<span class="nc" id="L684">    	event.getRoom().ifPresent(room -&gt; text.append(&quot;Room: &quot;).append(room.getName()).append('\n'));</span>
-<span class="nc" id="L685">    	event.getScheduled().ifPresent(slot -&gt; text.append(&quot;Scheduled: &quot;).append(slot).append('\n'));</span>
-<span class="nc bnc" id="L686" title="All 2 branches missed.">    	if (app.needsReplan(event.getID()))</span>
-<span class="nc" id="L687">    		text.append(&quot;NEEDS_REPLAN: the room is closed during this event. Reschedule or cancel it.\n&quot;);</span>
-<span class="nc bnc" id="L688" title="All 2 branches missed.">        if (!event.getHistory().isEmpty()) {</span>
-<span class="nc" id="L689">            text.append(&quot;Rescheduling history (read only):\n&quot;);</span>
-<span class="nc" id="L690">            int number = 1;</span>
-<span class="nc bnc" id="L691" title="All 2 branches missed.">            for (ReplanRecord record : event.getHistory()) {</span>
-<span class="nc" id="L692">                text.append(&quot;  &quot;).append(number++).append(&quot;. &quot;).append(record.oldRoom().getName()).append(&quot; on &quot;).append(record.oldSlot())</span>
-<span class="nc" id="L693">                        .append(&quot; -&gt; &quot;).append(record.newRoom().getName()).append(&quot; on &quot;).append(record.newSlot())</span>
-<span class="nc bnc" id="L694" title="All 2 branches missed.">                        .append(record.timeChanged() ? &quot; (responses reset)&quot; : &quot; (responses kept)&quot;).append('\n');</span>
-<span class="nc" id="L695">                text.append(&quot;     Responses before: &quot;).append(record.oldResponses().entrySet().stream()</span>
-<span class="nc" id="L696">                        .map(r -&gt; nameOf(r.getKey()) + &quot; &quot; + r.getValue()).collect(Collectors.joining(&quot;, &quot;))).append('\n');</span>
-<span class="nc" id="L697">            }</span>
-        }
+<span class="nc" id="L568">    	event.getRoom().ifPresent(room -&gt; text.append(&quot;Room: &quot;).append(room.getName()).append('\n'));</span>
+<span class="nc" id="L569">    	event.getScheduled().ifPresent(slot -&gt; text.append(&quot;Scheduled: &quot;).append(slot).append('\n'));</span>
+    	
     	// Responses and eligibility are reported separately (FR-06)
-<span class="nc" id="L700">    	text.append(&quot;Invitees:\n&quot;);</span>
-<span class="nc" id="L701">    	text.append(app.attendance().summarize(event.getID()).describe(id -&gt; {</span>
-<span class="nc" id="L702">    		Student student = app.students().getStudent(id);</span>
-<span class="nc bnc" id="L703" title="All 2 branches missed.">    		return student == null ? &quot;student &quot; + id : student.getName();</span>
+<span class="nc" id="L572">    	text.append(&quot;Invitees:\n&quot;);</span>
+<span class="nc" id="L573">    	text.append(app.attendance().summarize(event.getID()).describe(id -&gt; {</span>
+<span class="nc" id="L574">    		Student student = app.students().getStudent(id);</span>
+<span class="nc bnc" id="L575" title="All 2 branches missed.">    		return student == null ? &quot;student &quot; + id : student.getName();</span>
     	}));
     	
-<span class="nc" id="L706">    	return text.toString();</span>
+<span class="nc" id="L578">    	return text.toString();</span>
     }
     /**
      * Finds the best rooms and times for a draft event (FR-04), explains each one, and lets the user confirm one.
      * When nothing qualifies, shows the counts that explain why. All rules are in the app, not here.
      */
     private void suggestRoomsAndTimes() {
-<span class="nc" id="L713">    	Event event = chooseEvent();</span>
-<span class="nc bnc" id="L714" title="All 2 branches missed.">    	if (event == null)</span>
-<span class="nc" id="L715">    		return;</span>
-<span class="nc bnc" id="L716" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
-<span class="nc" id="L717">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be planned, but this event is &quot; + event.getStatus());</span>
-<span class="nc" id="L718">    		return;</span>
+<span class="nc" id="L585">    	Event event = chooseEvent();</span>
+<span class="nc bnc" id="L586" title="All 2 branches missed.">    	if (event == null)</span>
+<span class="nc" id="L587">    		return;</span>
+<span class="nc bnc" id="L588" title="All 2 branches missed.">    	if (event.getStatus() != EventStatus.DRAFT) {</span>
+<span class="nc" id="L589">    		ConsoleUtil.waitForInput(&quot;Only DRAFT events can be planned, but this event is &quot; + event.getStatus());</span>
+<span class="nc" id="L590">    		return;</span>
     	}
 
     	SuggestionResult result;
     	try {
-<span class="nc" id="L723">    		result = app.suggest(event.getID());</span>
-<span class="nc" id="L724">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L725">    		ConsoleUtil.waitForInput(&quot;No suggestions could be made: &quot; + e.getMessage());</span>
-<span class="nc" id="L726">    		return;</span>
-<span class="nc" id="L727">    	}</span>
-<span class="nc bnc" id="L728" title="All 2 branches missed.">    	if (result.isEmpty()) {</span>
-<span class="nc" id="L729">    		ConsoleUtil.waitForInput(result.report().describe());</span>
-<span class="nc" id="L730">    		return;</span>
+<span class="nc" id="L595">    		result = app.suggest(event.getID());</span>
+<span class="nc" id="L596">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
+<span class="nc" id="L597">    		ConsoleUtil.waitForInput(&quot;No suggestions could be made: &quot; + e.getMessage());</span>
+<span class="nc" id="L598">    		return;</span>
+<span class="nc" id="L599">    	}</span>
+<span class="nc bnc" id="L600" title="All 2 branches missed.">    	if (result.isEmpty()) {</span>
+<span class="nc" id="L601">    		ConsoleUtil.waitForInput(result.report().describe());</span>
+<span class="nc" id="L602">    		return;</span>
     	}
 
-<span class="nc" id="L733">    	IntFunction&lt;String&gt; nameOf = id -&gt; {</span>
-<span class="nc" id="L734">    		Student student = app.students().getStudent(id);</span>
-<span class="nc bnc" id="L735" title="All 2 branches missed.">    		return student == null ? &quot;student &quot; + id : student.getName();</span>
+<span class="nc" id="L605">    	IntFunction&lt;String&gt; nameOf = id -&gt; {</span>
+<span class="nc" id="L606">    		Student student = app.students().getStudent(id);</span>
+<span class="nc bnc" id="L607" title="All 2 branches missed.">    		return student == null ? &quot;student &quot; + id : student.getName();</span>
     	};
-<span class="nc" id="L737">    	List&lt;Suggestion&gt; suggestions = result.suggestions();</span>
-<span class="nc" id="L738">    	System.out.println(&quot;Best &quot; + suggestions.size() + &quot; of &quot; + result.validCount() + &quot; valid options for \&quot;&quot;</span>
-<span class="nc" id="L739">    			+ event.getPlan().title() + &quot;\&quot; (needs at least &quot; + event.getPlan().minAttendance() + &quot; attendees):&quot;);</span>
-<span class="nc" id="L740">    	String[] choices = new String[suggestions.size()];</span>
-<span class="nc bnc" id="L741" title="All 2 branches missed.">    	for (int i = 0; i &lt; suggestions.size(); i++) {</span>
-<span class="nc" id="L742">    		Suggestion suggestion = suggestions.get(i);</span>
-<span class="nc" id="L743">    		System.out.print((i + 1) + &quot;. &quot; + suggestion.describe(nameOf));</span>
-<span class="nc" id="L744">    		choices[i] = suggestion.room().getName() + &quot;, &quot; + suggestion.slot() + &quot; (&quot; + suggestion.eligible().size() + &quot; can attend)&quot;;</span>
+<span class="nc" id="L609">    	List&lt;Suggestion&gt; suggestions = result.suggestions();</span>
+<span class="nc" id="L610">    	System.out.println(&quot;Best &quot; + suggestions.size() + &quot; of &quot; + result.validCount() + &quot; valid options for \&quot;&quot;</span>
+<span class="nc" id="L611">    			+ event.getPlan().title() + &quot;\&quot; (needs at least &quot; + event.getPlan().minAttendance() + &quot; attendees):&quot;);</span>
+<span class="nc" id="L612">    	String[] choices = new String[suggestions.size()];</span>
+<span class="nc bnc" id="L613" title="All 2 branches missed.">    	for (int i = 0; i &lt; suggestions.size(); i++) {</span>
+<span class="nc" id="L614">    		Suggestion suggestion = suggestions.get(i);</span>
+<span class="nc" id="L615">    		System.out.print((i + 1) + &quot;. &quot; + suggestion.describe(nameOf));</span>
+<span class="nc" id="L616">    		choices[i] = suggestion.room().getName() + &quot;, &quot; + suggestion.slot() + &quot; (&quot; + suggestion.eligible().size() + &quot; can attend)&quot;;</span>
     	}
 
-<span class="nc" id="L747">    	int choice = ConsoleUtil.readChoice(&quot;Choose an option to schedule it:&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
-<span class="nc bnc" id="L748" title="All 2 branches missed.">    	if (choice == -1)</span>
-<span class="nc" id="L749">    		return;</span>
-<span class="nc" id="L750">    	Suggestion picked = suggestions.get(choice);</span>
-<span class="nc bnc" id="L751" title="All 2 branches missed.">    	if (!ConsoleUtil.getConfirmation(&quot;Schedule \&quot;&quot; + event.getPlan().title() + &quot;\&quot; in &quot; + picked.room().getName() + &quot; at &quot; + picked.slot() + &quot;? (yes/no): &quot;)) {</span>
-<span class="nc" id="L752">    		ConsoleUtil.waitForInput(&quot;Nothing was scheduled.&quot;);</span>
-<span class="nc" id="L753">    		return;</span>
+<span class="nc" id="L619">    	int choice = ConsoleUtil.readChoice(&quot;Choose an option to schedule it:&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
+<span class="nc bnc" id="L620" title="All 2 branches missed.">    	if (choice == -1)</span>
+<span class="nc" id="L621">    		return;</span>
+<span class="nc" id="L622">    	Suggestion picked = suggestions.get(choice);</span>
+<span class="nc bnc" id="L623" title="All 2 branches missed.">    	if (!ConsoleUtil.getConfirmation(&quot;Schedule \&quot;&quot; + event.getPlan().title() + &quot;\&quot; in &quot; + picked.room().getName() + &quot; at &quot; + picked.slot() + &quot;? (yes/no): &quot;)) {</span>
+<span class="nc" id="L624">    		ConsoleUtil.waitForInput(&quot;Nothing was scheduled.&quot;);</span>
+<span class="nc" id="L625">    		return;</span>
     	}
     	try {
     		// The app checks every rule again, so an out-of-date suggestion is refused and nothing changes
-<span class="nc" id="L757">    		app.confirmEvent(event.getID(), picked.room().getID(), picked.slot());</span>
-<span class="nc" id="L758">    		ConsoleUtil.waitForInput(&quot;Event scheduled:\n&quot; + describe(event));</span>
-<span class="nc" id="L759">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L760">    		ConsoleUtil.waitForInput(&quot;The event was not scheduled: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
-<span class="nc" id="L761">    	}</span>
-<span class="nc" id="L762">    }</span>
-    private void replanChosenEvent() {
-<span class="nc" id="L764">        Event event = chooseEvent();</span>
-<span class="nc bnc" id="L765" title="All 2 branches missed.">        if (event != null)</span>
-<span class="nc" id="L766">            replanEvent(event);</span>
-<span class="nc" id="L767">    }</span>
+<span class="nc" id="L629">    		app.confirmEvent(event.getID(), picked.room().getID(), picked.slot());</span>
+<span class="nc" id="L630">    		ConsoleUtil.waitForInput(&quot;Event scheduled:\n&quot; + describe(event));</span>
+<span class="nc" id="L631">    	} catch (IllegalArgumentException | IllegalStateException e) {</span>
+<span class="nc" id="L632">    		ConsoleUtil.waitForInput(&quot;The event was not scheduled: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
+<span class="nc" id="L633">    	}</span>
+<span class="nc" id="L634">    }</span>
 
-    private void replanEvent(Event event) {
-<span class="nc bnc" id="L770" title="All 2 branches missed.">        if (event.getStatus() != EventStatus.SCHEDULED) {</span>
-<span class="nc" id="L771">            ConsoleUtil.waitForInput(&quot;Only SCHEDULED events can be replanned, but this event is &quot; + event.getStatus());</span>
-<span class="nc" id="L772">            return;</span>
-        }
-<span class="nc" id="L774">        System.out.println(describe(event));</span>
-
-        SuggestionResult result;
-        try {
-<span class="nc" id="L778">            result = app.replacementOptions(event.getID());</span>
-<span class="nc" id="L779">        } catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L780">            ConsoleUtil.waitForInput(&quot;No replacement options could be made: &quot; + e.getMessage());</span>
-<span class="nc" id="L781">            return;</span>
-<span class="nc" id="L782">        }</span>
-<span class="nc bnc" id="L783" title="All 2 branches missed.">        if (result.isEmpty()) {</span>
-<span class="nc" id="L784">            offerKeepOrCancel(event, result);</span>
-<span class="nc" id="L785">            return;</span>
-        }
-
-<span class="nc" id="L788">        List&lt;Suggestion&gt; options = result.suggestions();</span>
-<span class="nc" id="L789">        System.out.println(&quot;Best &quot; + options.size() + &quot; of &quot; + result.validCount() + &quot; replacement options for \&quot;&quot;</span>
-<span class="nc" id="L790">                + event.getPlan().title() + &quot;\&quot; (needs at least &quot; + event.getPlan().minAttendance() + &quot; attendees):&quot;);</span>
-<span class="nc" id="L791">        String[] choices = new String[options.size()];</span>
-<span class="nc bnc" id="L792" title="All 2 branches missed.">        for (int i = 0; i &lt; options.size(); i++) {</span>
-<span class="nc" id="L793">            Suggestion option = options.get(i);</span>
-<span class="nc" id="L794">            System.out.print((i + 1) + &quot;. &quot; + option.describe(this::nameOf));</span>
-<span class="nc" id="L795">            choices[i] = option.room().getName() + &quot;, &quot; + option.slot() + &quot; (&quot; + option.eligible().size() + &quot; can attend)&quot;;</span>
-        }
-<span class="nc" id="L797">        int choice = ConsoleUtil.readChoice(&quot;Choose an option to preview:&quot;, &quot;Invalid choice, try again&quot;, choices);</span>
-<span class="nc bnc" id="L798" title="All 2 branches missed.">        if (choice == -1) {</span>
-<span class="nc" id="L799">            ConsoleUtil.waitForInput(&quot;Nothing was changed.&quot;);</span>
-<span class="nc" id="L800">            return;</span>
-        }
-<span class="nc" id="L802">        Suggestion picked = options.get(choice);</span>
-
-        ReplacementPreview preview;
-        try {
-<span class="nc" id="L806">            preview = app.previewReplacement(event.getID(), picked.room().getID(), picked.slot());</span>
-<span class="nc" id="L807">        } catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L808">            ConsoleUtil.waitForInput(&quot;That option can no longer be used: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
-<span class="nc" id="L809">            return;</span>
-<span class="nc" id="L810">        }</span>
-<span class="nc" id="L811">        System.out.println(&quot;Preview of the change (nothing is changed yet):&quot;);</span>
-<span class="nc" id="L812">        System.out.print(preview.describe(this::nameOf));</span>
-<span class="nc bnc" id="L813" title="All 2 branches missed.">        if (!ConsoleUtil.getConfirmation(&quot;Confirm? (yes/no): &quot;)) {</span>
-<span class="nc" id="L814">            ConsoleUtil.waitForInput(&quot;The replacement was not confirmed. Nothing was changed.&quot;);</span>
-<span class="nc" id="L815">            return;</span>
-        }
-        try {
-<span class="nc" id="L818">            app.confirmReplacement(event.getID(), picked.room().getID(), picked.slot());</span>
-<span class="nc" id="L819">            ConsoleUtil.waitForInput(&quot;Event replanned (use \&quot;Undo last change\&quot; to reverse it):\n&quot; + describe(event));</span>
-<span class="nc" id="L820">        } catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L821">            ConsoleUtil.waitForInput(&quot;The event was not replanned: &quot; + e.getMessage() + &quot;\nNothing was changed.&quot;);</span>
-<span class="nc" id="L822">        }</span>
-<span class="nc" id="L823">    }</span>
-
-    private void offerKeepOrCancel(Event event, SuggestionResult result) {
-<span class="nc" id="L826">        System.out.println(result.report().describe());</span>
-<span class="nc" id="L827">        int choice = ConsoleUtil.readChoice(&quot;What do you want to do with \&quot;&quot; + event.getPlan().title() + &quot;\&quot;?&quot;, &quot;Invalid choice, try again&quot;,</span>
-                new String[] { &quot;Keep the event as it is (it stays flagged if its room is closed)&quot;, &quot;Cancel the event&quot; });
-<span class="nc bnc" id="L829" title="All 2 branches missed.">        if (choice != 1) {</span>
-<span class="nc" id="L830">            ConsoleUtil.waitForInput(&quot;The event was kept as it is. Nothing was changed.&quot;);</span>
-<span class="nc" id="L831">            return;</span>
-        }
-<span class="nc bnc" id="L833" title="All 2 branches missed.">        if (!ConsoleUtil.getConfirmation(&quot;Are you sure you want to cancel this event? It cannot be scheduled again. (yes/no): &quot;)) {</span>
-<span class="nc" id="L834">            ConsoleUtil.waitForInput(&quot;The event was not cancelled. Nothing was changed.&quot;);</span>
-<span class="nc" id="L835">            return;</span>
-        }
-        try {
-<span class="nc" id="L838">            app.cancelEvent(event.getID());</span>
-<span class="nc" id="L839">            ConsoleUtil.waitForInput(&quot;Event cancelled. Its room and the invitees' time are free again.&quot;);</span>
-<span class="nc" id="L840">        } catch (IllegalArgumentException | IllegalStateException e) {</span>
-<span class="nc" id="L841">            ConsoleUtil.waitForInput(&quot;The event was not cancelled: &quot; + e.getMessage());</span>
-<span class="nc" id="L842">        }</span>
-<span class="nc" id="L843">    }</span>
-
-    private String nameOf(int id) {
-<span class="nc" id="L846">        Student student = app.students().getStudent(id);</span>
-<span class="nc bnc" id="L847" title="All 2 branches missed.">        return student == null ? &quot;student &quot; + id : student.getName();</span>
-    }
     //--------------------------------------------UNDO / REDO--------------------------------------------------
     /**
      * Undoes the most recent change (FR-08). Data and reservations go back together.
      */
     private void undoLast() {
-<span class="nc bnc" id="L854" title="All 2 branches missed.">    	if (app.nextUndo().isEmpty()) {</span>
-<span class="nc" id="L855">    		ConsoleUtil.waitForInput(&quot;There is nothing to undo.&quot;);</span>
-<span class="nc" id="L856">    		return;</span>
+<span class="nc bnc" id="L641" title="All 2 branches missed.">    	if (app.nextUndo().isEmpty()) {</span>
+<span class="nc" id="L642">    		ConsoleUtil.waitForInput(&quot;There is nothing to undo.&quot;);</span>
+<span class="nc" id="L643">    		return;</span>
     	}
     	try {
-<span class="nc" id="L859">    		ConsoleUtil.waitForInput(&quot;Undone: &quot; + app.undo());</span>
-<span class="nc" id="L860">    	} catch (RuntimeException e) {</span>
-<span class="nc" id="L861">    		ConsoleUtil.waitForInput(&quot;Could not undo: &quot; + e.getMessage());</span>
-<span class="nc" id="L862">    	}</span>
-<span class="nc" id="L863">    }</span>
+<span class="nc" id="L646">    		ConsoleUtil.waitForInput(&quot;Undone: &quot; + app.undo());</span>
+<span class="nc" id="L647">    	} catch (RuntimeException e) {</span>
+<span class="nc" id="L648">    		ConsoleUtil.waitForInput(&quot;Could not undo: &quot; + e.getMessage());</span>
+<span class="nc" id="L649">    	}</span>
+<span class="nc" id="L650">    }</span>
 
     /**
      * Applies the most recently undone change again (FR-08)
      */
     private void redoLast() {
-<span class="nc bnc" id="L869" title="All 2 branches missed.">    	if (app.nextRedo().isEmpty()) {</span>
-<span class="nc" id="L870">    		ConsoleUtil.waitForInput(&quot;There is nothing to redo.&quot;);</span>
-<span class="nc" id="L871">    		return;</span>
+<span class="nc bnc" id="L656" title="All 2 branches missed.">    	if (app.nextRedo().isEmpty()) {</span>
+<span class="nc" id="L657">    		ConsoleUtil.waitForInput(&quot;There is nothing to redo.&quot;);</span>
+<span class="nc" id="L658">    		return;</span>
     	}
     	try {
-<span class="nc" id="L874">    		ConsoleUtil.waitForInput(&quot;Redone: &quot; + app.redo());</span>
-<span class="nc" id="L875">    	} catch (RuntimeException e) {</span>
-<span class="nc" id="L876">    		ConsoleUtil.waitForInput(&quot;Could not redo: &quot; + e.getMessage());</span>
-<span class="nc" id="L877">    	}</span>
-<span class="nc" id="L878">    }</span>
+<span class="nc" id="L661">    		ConsoleUtil.waitForInput(&quot;Redone: &quot; + app.redo());</span>
+<span class="nc" id="L662">    	} catch (RuntimeException e) {</span>
+<span class="nc" id="L663">    		ConsoleUtil.waitForInput(&quot;Could not redo: &quot; + e.getMessage());</span>
+<span class="nc" id="L664">    	}</span>
+<span class="nc" id="L665">    }</span>
 
     //--------------------------------------------AVAILABILITY MENU--------------------------------------------------
     /**
@@ -883,46 +670,46 @@ public class CampusPlanUI {
      * This will be able to edit and set a manager for this
      */
     private void availabilityMenu() {
-<span class="nc" id="L886">    	Student student = chooseStudent(&quot;Select a student to manage availablity: &quot;);</span>
-<span class="nc bnc" id="L887" title="All 2 branches missed.">    	if (student == null)</span>
-<span class="nc" id="L888">    		return;</span>
+<span class="nc" id="L673">    	Student student = chooseStudent(&quot;Select a student to manage availablity: &quot;);</span>
+<span class="nc bnc" id="L674" title="All 2 branches missed.">    	if (student == null)</span>
+<span class="nc" id="L675">    		return;</span>
     	
     	for (;;) {
-<span class="nc" id="L891">    		int userChoice = ConsoleUtil.readChoice(&quot;Availability for &quot; + student.getName() + &quot;:&quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
+<span class="nc" id="L678">    		int userChoice = ConsoleUtil.readChoice(&quot;Availability for &quot; + student.getName() + &quot;:&quot;, &quot;Invalid choice, try again&quot;, new String[] {</span>
     				&quot;View availability&quot;,
     				&quot;Add available time&quot;,
     				&quot;Remove available time&quot;
     			});
-<span class="nc bnc" id="L896" title="All 2 branches missed.">    		if (userChoice == -1)</span>
-<span class="nc" id="L897">    			break;</span>
+<span class="nc bnc" id="L683" title="All 2 branches missed.">    		if (userChoice == -1)</span>
+<span class="nc" id="L684">    			break;</span>
     		try {
-<span class="nc bnc" id="L899" title="All 4 branches missed.">    			switch (userChoice) {</span>
+<span class="nc bnc" id="L686" title="All 4 branches missed.">    			switch (userChoice) {</span>
     				case 0:
-<span class="nc" id="L901">    					List&lt;TimeInterval&gt; intervals = app.availability().get(student.getID()).intervals();</span>
-<span class="nc bnc" id="L902" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(intervals.isEmpty() </span>
-<span class="nc" id="L903">    							? student.getName() + &quot; has no availability recorded, so is unavailable at all times.&quot; </span>
-<span class="nc" id="L904">    							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining(&quot;\n&quot;)));</span>
-<span class="nc" id="L905">    					break;</span>
+<span class="nc" id="L688">    					List&lt;TimeInterval&gt; intervals = app.availability().get(student.getID()).intervals();</span>
+<span class="nc bnc" id="L689" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(intervals.isEmpty() </span>
+<span class="nc" id="L690">    							? student.getName() + &quot; has no availability recorded, so is unavailable at all times.&quot; </span>
+<span class="nc" id="L691">    							: intervals.stream().map(TimeInterval::toString).collect(Collectors.joining(&quot;\n&quot;)));</span>
+<span class="nc" id="L692">    					break;</span>
     				case 1:
-<span class="nc bnc" id="L907" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(app.addAvailability(student.getID(), readInterval())</span>
-<span class="nc" id="L908">    							? &quot;Availability added.&quot;</span>
-<span class="nc" id="L909">    							: &quot;That time was already available, nothing changed.&quot;);</span>
-<span class="nc" id="L910">    					break;</span>
+<span class="nc bnc" id="L694" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(app.addAvailability(student.getID(), readInterval())</span>
+<span class="nc" id="L695">    							? &quot;Availability added.&quot;</span>
+<span class="nc" id="L696">    							: &quot;That time was already available, nothing changed.&quot;);</span>
+<span class="nc" id="L697">    					break;</span>
     				case 2:
     					// Through AttendanceService so removal is refused if it would break an accepted event
-<span class="nc bnc" id="L913" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(app.removeAvailability(student.getID(), readInterval())</span>
-<span class="nc" id="L914">    							? &quot;Availability removed.&quot;</span>
-<span class="nc" id="L915">    							: &quot;That time was not available, nothing changed.&quot;);</span>
-<span class="nc" id="L916">    					break;</span>
+<span class="nc bnc" id="L700" title="All 2 branches missed.">    					ConsoleUtil.waitForInput(app.removeAvailability(student.getID(), readInterval())</span>
+<span class="nc" id="L701">    							? &quot;Availability removed.&quot;</span>
+<span class="nc" id="L702">    							: &quot;That time was not available, nothing changed.&quot;);</span>
+<span class="nc" id="L703">    					break;</span>
     				default:
     					break;
     			}
-<span class="nc" id="L920">    		} catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L707">    		} catch (IllegalArgumentException e) {</span>
     			//Includes invalid intervals (like not on a 30min boundary)
-<span class="nc" id="L922">    			ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L923">    		}</span>
-<span class="nc" id="L924">    	}</span>
-<span class="nc" id="L925">    }</span>
+<span class="nc" id="L709">    			ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L710">    		}</span>
+<span class="nc" id="L711">    	}</span>
+<span class="nc" id="L712">    }</span>
     
     /**
      * Reads a date, start/end time. TimeInterval validaes them when it is created
@@ -930,10 +717,10 @@ public class CampusPlanUI {
      * @throws IllegalArgumentException if the interval breaks the interval rules
      */
     private TimeInterval readInterval() {
-<span class="nc" id="L933">    	LocalDate date = readDate(&quot;Date&quot;);</span>
-<span class="nc" id="L934">    	LocalTime start = readTime(&quot;Start time&quot;);</span>
-<span class="nc" id="L935">    	LocalTime end = readTime(&quot;End time&quot;);</span>
-<span class="nc" id="L936">    	return new TimeInterval(date, start, end);</span>
+<span class="nc" id="L720">    	LocalDate date = readDate(&quot;Date&quot;);</span>
+<span class="nc" id="L721">    	LocalTime start = readTime(&quot;Start time&quot;);</span>
+<span class="nc" id="L722">    	LocalTime end = readTime(&quot;End time&quot;);</span>
+<span class="nc" id="L723">    	return new TimeInterval(date, start, end);</span>
     }
     
     /**
@@ -943,13 +730,13 @@ public class CampusPlanUI {
      */
     private LocalDate readDate(String label) {
 		for (;;) {
-<span class="nc" id="L946">			String text = ConsoleUtil.readString(label + &quot; (yyyy-mm-dd): &quot;, &quot;Invalid input&quot;, null, false);</span>
+<span class="nc" id="L733">			String text = ConsoleUtil.readString(label + &quot; (yyyy-mm-dd): &quot;, &quot;Invalid input&quot;, null, false);</span>
 			try {
-<span class="nc" id="L948">				return LocalDate.parse(text);</span>
-<span class="nc" id="L949">			} catch (DateTimeParseException e) {</span>
-<span class="nc" id="L950">				System.out.println(&quot;Please enter a date in format stated.&quot;);</span>
+<span class="nc" id="L735">				return LocalDate.parse(text);</span>
+<span class="nc" id="L736">			} catch (DateTimeParseException e) {</span>
+<span class="nc" id="L737">				System.out.println(&quot;Please enter a date in format stated.&quot;);</span>
 			}
-<span class="nc" id="L952">		}</span>
+<span class="nc" id="L739">		}</span>
     }
     
     /**
@@ -959,13 +746,13 @@ public class CampusPlanUI {
      */
     private LocalTime readTime(String label) {
     	for (;;) {
-<span class="nc" id="L962">    		String text = ConsoleUtil.readString(label + &quot; (hh:mm, 24-hour): &quot;, &quot;Invalid input.&quot;, null, false);</span>
+<span class="nc" id="L749">    		String text = ConsoleUtil.readString(label + &quot; (hh:mm, 24-hour): &quot;, &quot;Invalid input.&quot;, null, false);</span>
     		try {
-<span class="nc" id="L964">    			return LocalTime.parse(text);</span>
-<span class="nc" id="L965">    		} catch (DateTimeParseException e) {</span>
-<span class="nc" id="L966">    			System.out.println(&quot;Please enter a time in format stated.&quot;);</span>
+<span class="nc" id="L751">    			return LocalTime.parse(text);</span>
+<span class="nc" id="L752">    		} catch (DateTimeParseException e) {</span>
+<span class="nc" id="L753">    			System.out.println(&quot;Please enter a time in format stated.&quot;);</span>
     		}
-<span class="nc" id="L968">    	}</span>
+<span class="nc" id="L755">    	}</span>
     }
 
     //--------------------------------------------DATA STUFF--------------------------------------------------
@@ -973,60 +760,60 @@ public class CampusPlanUI {
      * Saves the data, or loads data from a source file for rooms and students
      */
     private void dataMenu() {
-<span class="nc" id="L976">    	SeedOption[] seeds = {</span>
+<span class="nc" id="L763">    	SeedOption[] seeds = {</span>
     			new SeedOption(&quot;Main sample data (12 students, 6 rooms, 3 events)&quot;, &quot;seed-data.json&quot;),
     			new SeedOption(&quot;Scenario: a valid suggestion exists&quot;, &quot;seed-suggestion.json&quot;),
     			new SeedOption(&quot;Scenario: no valid suggestion&quot;, &quot;seed-no-suggestion.json&quot;),
     	};
     	
-<span class="nc" id="L982">    	String[] choices = new String[seeds.length + 1];</span>
-<span class="nc" id="L983">    	choices[0] = &quot;Save data now&quot;;</span>
+<span class="nc" id="L769">    	String[] choices = new String[seeds.length + 1];</span>
+<span class="nc" id="L770">    	choices[0] = &quot;Save data now&quot;;</span>
     	
-<span class="nc bnc" id="L985" title="All 2 branches missed.">    	for (int i = 0; i &lt; seeds.length; i++) {</span>
-<span class="nc" id="L986">    		choices[i+1] = &quot;Load sample data: &quot; + seeds[i].name();</span>
+<span class="nc bnc" id="L772" title="All 2 branches missed.">    	for (int i = 0; i &lt; seeds.length; i++) {</span>
+<span class="nc" id="L773">    		choices[i+1] = &quot;Load sample data: &quot; + seeds[i].name();</span>
     	}
     	
-<span class="nc" id="L989">    	int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Try again&quot;, choices);</span>
-<span class="nc bnc" id="L990" title="All 2 branches missed.">    	if (userChoice == -1)</span>
-<span class="nc" id="L991">    		return;</span>
-<span class="nc bnc" id="L992" title="All 2 branches missed.">    	if (userChoice == 0) {</span>
-<span class="nc" id="L993">    		save();</span>
-<span class="nc" id="L994">    		return;</span>
+<span class="nc" id="L776">    	int userChoice = ConsoleUtil.readChoice(&quot;Please select a choice: &quot;, &quot;Invalid choice. Try again&quot;, choices);</span>
+<span class="nc bnc" id="L777" title="All 2 branches missed.">    	if (userChoice == -1)</span>
+<span class="nc" id="L778">    		return;</span>
+<span class="nc bnc" id="L779" title="All 2 branches missed.">    	if (userChoice == 0) {</span>
+<span class="nc" id="L780">    		save();</span>
+<span class="nc" id="L781">    		return;</span>
     	}
     	
-<span class="nc" id="L997">    	loadSeed(seeds[userChoice - 1]);</span>
-<span class="nc" id="L998">    }</span>
+<span class="nc" id="L784">    	loadSeed(seeds[userChoice - 1]);</span>
+<span class="nc" id="L785">    }</span>
     
     /**
      * Saves everything and tells result
      */
     private void save() {
     	try {
-<span class="nc" id="L1005">    		app.save();</span>
-<span class="nc" id="L1006">    		ConsoleUtil.waitForInput(&quot;Data saved&quot;);</span>
-<span class="nc" id="L1007">    	} catch (StorageException e) {</span>
-<span class="nc" id="L1008">    		ConsoleUtil.waitForInput(e.getMessage());</span>
-<span class="nc" id="L1009">    	}</span>
-<span class="nc" id="L1010">    }</span>
+<span class="nc" id="L792">    		app.save();</span>
+<span class="nc" id="L793">    		ConsoleUtil.waitForInput(&quot;Data saved&quot;);</span>
+<span class="nc" id="L794">    	} catch (StorageException e) {</span>
+<span class="nc" id="L795">    		ConsoleUtil.waitForInput(e.getMessage());</span>
+<span class="nc" id="L796">    	}</span>
+<span class="nc" id="L797">    }</span>
     
     /**
      * Loads a sample data file into the empty app. It's not saved until use chooses to
      * @param seed, sample data to load
      */
     private void loadSeed(SeedOption seed) {
-<span class="nc bnc" id="L1017" title="All 2 branches missed.">    	if (!app.isEmpty()) {</span>
-<span class="nc" id="L1018">    		ConsoleUtil.waitForInput(&quot;Sample data can only be loaded into an empty application.\n&quot;</span>
+<span class="nc bnc" id="L804" title="All 2 branches missed.">    	if (!app.isEmpty()) {</span>
+<span class="nc" id="L805">    		ConsoleUtil.waitForInput(&quot;Sample data can only be loaded into an empty application.\n&quot;</span>
     				+ &quot;To start over, move or delete the data file (data/campusplan.json) and restart.&quot;);
-<span class="nc" id="L1020">    		return;</span>
+<span class="nc" id="L807">    		return;</span>
     	}
     	
-<span class="nc" id="L1023">    	Path file = seedFolder.resolve(seed.fileName());</span>
+<span class="nc" id="L810">    	Path file = seedFolder.resolve(seed.fileName());</span>
     	try {
-<span class="nc" id="L1025">    		app.loadSeed(new JsonFileDataStore(file));</span>
-<span class="nc" id="L1026">    		ConsoleUtil.waitForInput(&quot;Loaded &quot; + file + &quot;.\nChoose \&quot;Save Data Now\&quot; to keep it.&quot;);</span>
-<span class="nc" id="L1027">    	} catch (StorageException e) {</span>
-<span class="nc" id="L1028">    		ConsoleUtil.waitForInput(&quot;Could not load &quot; + file + &quot;: &quot; + e.getMessage());</span>
-<span class="nc" id="L1029">    	}</span>
-<span class="nc" id="L1030">    }</span>
+<span class="nc" id="L812">    		app.loadSeed(new JsonFileDataStore(file));</span>
+<span class="nc" id="L813">    		ConsoleUtil.waitForInput(&quot;Loaded &quot; + file + &quot;.\nChoose \&quot;Save Data Now\&quot; to keep it.&quot;);</span>
+<span class="nc" id="L814">    	} catch (StorageException e) {</span>
+<span class="nc" id="L815">    		ConsoleUtil.waitForInput(&quot;Could not load &quot; + file + &quot;: &quot; + e.getMessage());</span>
+<span class="nc" id="L816">    	}</span>
+<span class="nc" id="L817">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

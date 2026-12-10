@@ -1,5 +1,5 @@
 Repository: https://github.com/XavierLED/SENG300-Project
-Tag: p3
-Commit: 
+Tag: p2
+Commit: d53dc2bca591271a8ca7eb3955a364dc141eab2e
 Java: 21
-Test date: 2026-12-09
+Test date: 2026-12-01
